@@ -265,7 +265,7 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
               <p className="mt-1 text-duo-gray-dark">
                 {isReview ? 'Se sair agora, você não concluirá a revisão e a recarga de vidas.' : 'Se sair agora, vai perder o progresso desta lição.'}
               </p>
-              <button type="button" onClick={() => setConfirmExit(false)} className="btn-blue mt-6 w-full py-3.5">
+              <button type="button" autoFocus onClick={() => setConfirmExit(false)} className="btn-blue mt-6 w-full py-3.5">
                 Continuar aprendendo
               </button>
               <button type="button" onClick={handleConfirmExit} className="mt-3 w-full py-3 font-extrabold uppercase text-duo-red">
@@ -298,6 +298,7 @@ function FeedbackSheet({ result, onContinue }: { result: AnswerResult; onContinu
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      role="status"
       aria-live="polite"
       className={`fixed inset-x-0 bottom-0 z-40 ${styles.bg} pb-[env(safe-area-inset-bottom)]`}
     >

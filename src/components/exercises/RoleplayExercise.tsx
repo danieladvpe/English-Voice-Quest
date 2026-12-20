@@ -116,6 +116,8 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
         {userReply && (
           <motion.div
             key={attempts}
+            role="status"
+            aria-live="polite"
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             className="flex justify-end"

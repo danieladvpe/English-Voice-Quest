@@ -94,6 +94,8 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
         {words && !locked && missed > 0 && (
           <motion.div
             key={attempts}
+            role="status"
+            aria-live="polite"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
@@ -216,7 +218,11 @@ export function SpeechArea({
               {speech.isListening && (speech.interim ? `“${speech.interim}”` : '…')}
             </div>
             {speech.errorMessage && (
-              <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-duo-red/30 bg-duo-red/5 px-4 py-3 text-center">
+              <div
+                role="alert"
+                aria-live="polite"
+                className="flex flex-col items-center gap-2 rounded-2xl border-2 border-duo-red/30 bg-duo-red/5 px-4 py-3 text-center"
+              >
                 <p className="text-sm font-bold text-duo-red-dark">{speech.errorMessage}</p>
                 {!locked && (
                   <button

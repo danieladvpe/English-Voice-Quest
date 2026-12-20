@@ -13,7 +13,10 @@
   --color-duo-orange: #ff9600;
   --color-duo-purple: #ce82ff;
   --color-duo-gray: #e5e5e5;
-  --color-duo-gray-dark: #afafaf;
+  /* Texto secundário acessível (WCAG AA: 6,1:1 em branco e 4,77:1 sobre duo-gray) */
+  --color-duo-gray-dark: #636363;
+  /* Borda/elementos puramente decorativos */
+  --color-duo-border-dark: #afafaf;
   --color-duo-text: #3c3c3c;
 }
 
@@ -26,6 +29,11 @@ body,
 body {
   @apply bg-white text-duo-text font-sans antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-duo-blue);
+  outline-offset: 2px;
 }
 
 /* Botão "3D" estilo Duolingo */

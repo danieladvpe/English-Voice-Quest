@@ -56,14 +56,33 @@ function BuildSentence({
   const sentence = selected.map((k) => bank.find((b) => b.key === k)!.word).join(' ')
 
   const check = () => {
+    if (locked || selected.length === 0) return
     const ok = sameSentence(sentence, exercise.audio)
     onAnswer({ status: ok ? 'correct' : 'wrong', correctAnswer: exercise.audio, note: exercise.translation })
   }
 
+  // Atalho Enter para verificar resposta montada (sem roubar Enter de botões de áudio/chips)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || locked || selected.length === 0) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('button:not([data-verify-btn])')) return
+      e.preventDefault()
+      const ok = sameSentence(sentence, exercise.audio)
+      onAnswer({ status: ok ? 'correct' : 'wrong', correctAnswer: exercise.audio, note: exercise.translation })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [locked, selected.length, sentence, exercise.audio, exercise.translation, onAnswer])
+
   return (
     <>
       {/* Linha de resposta */}
-      <div className="flex min-h-[7.5rem] flex-wrap content-start gap-2 border-y-2 border-duo-gray py-3">
+      <div
+        aria-label="Frase montada"
+        aria-live="polite"
+        className="flex min-h-[7.5rem] flex-wrap content-start gap-2 border-y-2 border-duo-gray py-3"
+      >
         {selected.map((key) => {
           const item = bank.find((b) => b.key === key)!
           return (
@@ -102,6 +121,7 @@ function BuildSentence({
         <span />
         <button
           type="button"
+          data-verify-btn="true"
           disabled={locked || selected.length === 0}
           onClick={check}
           className={`${selected.length === 0 ? 'btn-disabled' : 'btn-primary'} w-full px-8 py-3.5 sm:w-auto`}
@@ -125,15 +145,30 @@ function ChooseMeaning({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (locked) return
       const n = Number(e.key)
-      if (!locked && n >= 1 && n <= exercise.options.length) {
+      if (n >= 1 && n <= exercise.options.length) {
         sfx.tap()
         setChoice(n - 1)
+        return
+      }
+      if (e.key === 'Enter' && choice !== null) {
+        const target = e.target as HTMLElement | null
+        const focusedOption = target?.closest<HTMLElement>('[data-option-index]')
+        const focusedOtherBtn = target?.closest('button:not([data-verify-btn]):not([data-option-index])')
+        if (focusedOtherBtn) return
+        if (focusedOption && Number(focusedOption.dataset.optionIndex) !== choice) return
+        e.preventDefault()
+        onAnswer({
+          status: choice === exercise.correctIndex ? 'correct' : 'wrong',
+          correctAnswer: exercise.options[exercise.correctIndex],
+          note: `“${exercise.audio}”`,
+        })
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [exercise.options.length, locked])
+  }, [exercise.options, exercise.correctIndex, exercise.audio, locked, choice, onAnswer])
 
   const check = () => {
     if (choice === null) return
@@ -153,6 +188,8 @@ function ChooseMeaning({
             <motion.button
               key={opt}
               type="button"
+              data-option-index={i}
+              aria-pressed={active}
               whileTap={{ scale: 0.98 }}
               disabled={locked}
               onClick={() => {
@@ -181,6 +218,7 @@ function ChooseMeaning({
         <span />
         <button
           type="button"
+          data-verify-btn="true"
           disabled={locked || choice === null}
           onClick={check}
           className={`${choice === null ? 'btn-disabled' : 'btn-primary'} w-full px-8 py-3.5 sm:w-auto`}
