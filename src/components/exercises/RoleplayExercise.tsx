@@ -1,33 +1,30 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Volume2, Lightbulb } from 'lucide-react'
 import type { RoleplayExercise as RoleplayEx } from '../../types'
 import { useSpeech } from '../../hooks/useSpeech'
-import { similarity, tokenize } from '../../lib/compare'
+import { evaluateRoleplay, personalizeRoleplaySuggestions } from '../../lib/compare'
+import { useGameSnapshot } from '../../store/useGameStore'
 import { sfx } from '../../lib/sounds'
 import { AudioButtons } from '../AudioButtons'
 import { SpeechArea } from './SpeakingExercise'
 import { ExerciseTitle, type ExerciseProps } from './shared'
 
 const MAX_ATTEMPTS = 2
-const SIMILARITY_PASS = 0.6
 const MIC_OPEN_DELAY_MS = 150
 
-/** Avalia se a resposta falada ou digitada faz sentido no contexto do diálogo. */
-function evaluate(exercise: RoleplayEx, spoken: string): { ok: boolean; score: number } {
-  const best = Math.max(...exercise.suggestedResponses.map((r) => similarity(r.text, spoken)))
-  const spokenNorm = ` ${tokenize(spoken).join(' ')} `
-  const hasKeyword = exercise.keywords.some((k) => spokenNorm.includes(` ${tokenize(k).join(' ')} `))
-  const wordCount = tokenize(spoken).length
-  return { ok: best >= SIMILARITY_PASS || (hasKeyword && wordCount >= 2), score: best }
-}
-
-/** Modo Roleplay (Mini-Diálogo) com fallback jogável por digitação. */
+/** Modo Roleplay (Mini-Diálogo) com validação contextual, personalização familiar e fallback por digitação. */
 export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<RoleplayEx>) {
   const speech = useSpeech()
+  const { activeProfile } = useGameSnapshot()
   const [showTranslation, setShowTranslation] = useState(false)
-  const [userReply, setUserReply] = useState<{ text: string; ok: boolean } | null>(null)
+  const [userReply, setUserReply] = useState<{ text: string; ok: boolean; hint?: string } | null>(null)
   const [attempts, setAttempts] = useState(0)
+
+  const suggestions = useMemo(
+    () => personalizeRoleplaySuggestions(exercise.suggestedResponses, activeProfile.name),
+    [exercise.suggestedResponses, activeProfile.name],
+  )
 
   useEffect(() => {
     const t = setTimeout(() => void speech.speak(exercise.question, 1), 350)
@@ -38,9 +35,9 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
   const evaluateAlternatives = (alternatives: string[]) => {
     if (locked || alternatives.length === 0) return
     const best = alternatives
-      .map((alt) => ({ alt, ...evaluate(exercise, alt) }))
+      .map((alt) => ({ alt, ...evaluateRoleplay(exercise, alt, activeProfile.name) }))
       .sort((a, b) => Number(b.ok) - Number(a.ok) || b.score - a.score)[0]
-    setUserReply({ text: best.alt, ok: best.ok })
+    setUserReply({ text: best.alt, ok: best.ok, hint: best.hint })
     const n = attempts + 1
     setAttempts(n)
     if (best.ok) {
@@ -48,8 +45,8 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
     } else if (n >= MAX_ATTEMPTS) {
       onAnswer({
         status: 'wrong',
-        correctAnswer: exercise.suggestedResponses[0].text,
-        note: `Sua resposta: “${best.alt}”`,
+        correctAnswer: suggestions[0]?.text ?? exercise.suggestedResponses[0].text,
+        note: best.hint ? `${best.hint} (Captado: “${best.alt}”)` : `Sua resposta: “${best.alt}”`,
       })
     } else {
       sfx.wrong()
@@ -124,14 +121,14 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
             className="flex justify-end"
           >
             <div
-              className={`max-w-[80%] rounded-2xl rounded-tr-sm px-4 py-3 text-lg font-bold text-white ${
+              className={`max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-3 text-lg font-bold text-white ${
                 userReply.ok ? 'bg-duo-green' : 'bg-duo-red'
               }`}
             >
               “{userReply.text}”
               {!userReply.ok && !locked && (
-                <span className="mt-1 block text-sm font-semibold opacity-90">
-                  Hmm, não combinou com a pergunta. Tente uma das sugestões! ({attempts}/{MAX_ATTEMPTS})
+                <span className="mt-1.5 block text-sm font-semibold opacity-95">
+                  {userReply.hint ?? 'Hmm, não combinou com a pergunta. Tente uma das sugestões!'} ({attempts}/{MAX_ATTEMPTS})
                 </span>
               )}
             </div>
@@ -139,13 +136,13 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
         )}
       </AnimatePresence>
 
-      {/* Sugestões */}
+      {/* Sugestões personalizadas */}
       <div>
         <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold uppercase text-duo-gray-dark">
           <Lightbulb className="h-4 w-4" /> Sugestões (ou responda livremente)
         </p>
         <div className="flex flex-col gap-2">
-          {exercise.suggestedResponses.map((r) => (
+          {suggestions.map((r) => (
             <button
               key={r.text}
               type="button"
@@ -168,7 +165,7 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
         onStart={record}
         onSubmitText={submitTyped}
         placeholder="Digite sua resposta ao diálogo em inglês..."
-        onSkip={() => onAnswer({ status: 'skipped', correctAnswer: exercise.suggestedResponses[0].text })}
+        onSkip={() => onAnswer({ status: 'skipped', correctAnswer: suggestions[0]?.text ?? exercise.suggestedResponses[0].text })}
       />
     </div>
   )

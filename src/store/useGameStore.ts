@@ -3,7 +3,7 @@ import { ALL_LESSONS } from '../data/lessons'
 
 // =====================================================================
 // Store de gamificação persistido em localStorage com suporte a
-// Múltiplos Perfis Familiares (implementação leve com useSyncExternalStore)
+// Múltiplos Perfis Familiares e Revisão Espaçada (SRS) de erros
 // =====================================================================
 
 const LEGACY_STORAGE_KEY = 'speakquest:v1'
@@ -11,7 +11,11 @@ const FAMILY_STORAGE_KEY = 'speakquest:family:v1'
 export const MAX_HEARTS = 5
 /** Regeneração passiva: +1 coração a cada 30 minutos. */
 const HEART_REGEN_MS = 30 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Intervalos de Repetição Espaçada (SRS) em dias: 1d → 3d → 7d → 14d → graduado. */
+export const SRS_INTERVALS_DAYS = [1, 3, 7, 14] as const
 
 export const FAMILY_AVATARS = ['🦁', '🦊', '🐼', '🦉', '🐯', '🦄', '🐸', '🐧', '🐨', '🚀', '👑', '⚡'] as const
 
@@ -19,6 +23,18 @@ export interface LessonProgress {
   timesCompleted: number
   bestXp: number
   lastCompletedAt: string
+}
+
+export interface MistakeRecord {
+  exerciseId: string
+  lessonId: string
+  /** Quantidade acumulada de erros neste exercício. */
+  count: number
+  /** Estágio SRS atual (0 = 1d, 1 = 3d, 2 = 7d, 3 = 14d). */
+  stage: number
+  /** Timestamp (ms) da próxima revisão agendada. */
+  nextReviewAt: number
+  lastMissedAt: string
 }
 
 export interface GameState {
@@ -30,6 +46,8 @@ export interface GameState {
   hearts: number
   lastHeartUpdate: number
   lessons: Record<string, LessonProgress>
+  /** Banco de erros para Repetição Espaçada (SRS). */
+  mistakes: Record<string, MistakeRecord>
 }
 
 export interface FamilyProfile extends GameState {
@@ -39,7 +57,7 @@ export interface FamilyProfile extends GameState {
   createdAt: string
 }
 
-interface FamilyStoreState {
+export interface FamilyStoreState {
   activeProfileId: string
   profiles: FamilyProfile[]
 }
@@ -52,6 +70,7 @@ const initialGameState: GameState = {
   hearts: MAX_HEARTS,
   lastHeartUpdate: Date.now(),
   lessons: {},
+  mistakes: {},
 }
 
 // ---------- helpers de data ----------
@@ -91,6 +110,11 @@ function sanitizeTimestamp(v: unknown, now: number): number {
   return Math.floor(v)
 }
 
+function sanitizeFutureOrPastTimestamp(v: unknown, fallback: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return fallback
+  return Math.floor(v)
+}
+
 function sanitizeDate(v: unknown): string | null {
   return typeof v === 'string' && DATE_RE.test(v) ? v : null
 }
@@ -103,14 +127,38 @@ function sanitizeLessons(raw: unknown): Record<string, LessonProgress> {
     clean[lessonId] = {
       timesCompleted: Math.max(1, toNonNegInt(entry.timesCompleted, 1)),
       bestXp: toNonNegInt(entry.bestXp, 0),
-      lastCompletedAt: typeof entry.lastCompletedAt === 'string' && entry.lastCompletedAt ? entry.lastCompletedAt : new Date().toISOString(),
+      lastCompletedAt:
+        typeof entry.lastCompletedAt === 'string' && entry.lastCompletedAt ? entry.lastCompletedAt : new Date().toISOString(),
     }
   }
   return clean
 }
 
-function sanitizeGameState(raw: unknown, now: number): GameState {
-  if (!isRecord(raw)) return { ...initialGameState, lastHeartUpdate: now, lessons: {} }
+function sanitizeMistakes(raw: unknown, now: number): Record<string, MistakeRecord> {
+  if (!isRecord(raw)) return {}
+  const clean: Record<string, MistakeRecord> = {}
+  const maxStage = SRS_INTERVALS_DAYS.length - 1
+  for (const [key, entry] of Object.entries(raw)) {
+    if (!key || !isRecord(entry)) continue
+    const exerciseId = typeof entry.exerciseId === 'string' && entry.exerciseId.trim() ? entry.exerciseId.trim() : key
+    const lessonId = typeof entry.lessonId === 'string' && entry.lessonId.trim() ? entry.lessonId.trim() : ''
+    const stage = Math.min(maxStage, toNonNegInt(entry.stage, 0))
+    const defaultNext = now + SRS_INTERVALS_DAYS[stage] * DAY_MS
+    clean[exerciseId] = {
+      exerciseId,
+      lessonId,
+      count: Math.max(1, toNonNegInt(entry.count, 1)),
+      stage,
+      nextReviewAt: sanitizeFutureOrPastTimestamp(entry.nextReviewAt, defaultNext),
+      lastMissedAt:
+        typeof entry.lastMissedAt === 'string' && entry.lastMissedAt ? entry.lastMissedAt : new Date(now).toISOString(),
+    }
+  }
+  return clean
+}
+
+export function sanitizeGameState(raw: unknown, now = Date.now()): GameState {
+  if (!isRecord(raw)) return { ...initialGameState, lastHeartUpdate: now, lessons: {}, mistakes: {} }
   const streak = toNonNegInt(raw.streak, 0)
   const longestStreak = Math.max(streak, toNonNegInt(raw.longestStreak, streak))
   return {
@@ -121,6 +169,7 @@ function sanitizeGameState(raw: unknown, now: number): GameState {
     hearts: sanitizeHearts(raw.hearts),
     lastHeartUpdate: sanitizeTimestamp(raw.lastHeartUpdate, now),
     lessons: sanitizeLessons(raw.lessons),
+    mistakes: sanitizeMistakes(raw.mistakes, now),
   }
 }
 
@@ -142,11 +191,31 @@ function sanitizeProfile(raw: unknown, fallbackIndex: number, now: number): Fami
 
 function createDefaultProfile(now = Date.now(), game?: GameState): FamilyProfile {
   return normalizeProfile({
-    ...(game ?? { ...initialGameState, lastHeartUpdate: now, lessons: {} }),
+    ...(game ?? { ...initialGameState, lastHeartUpdate: now, lessons: {}, mistakes: {} }),
     id: 'default',
     name: 'Jogador 1',
     avatar: '🦁',
     createdAt: new Date(now).toISOString(),
+  })
+}
+
+/** Sanitiza um payload arbitrário vindo do localStorage (exportado para testes). */
+export function sanitizeFamilyStore(parsed: unknown, now = Date.now()): FamilyStoreState | null {
+  if (!isRecord(parsed) || !Array.isArray(parsed.profiles)) return null
+  const seenIds = new Set<string>()
+  const validProfiles: FamilyProfile[] = []
+  for (const item of parsed.profiles) {
+    const clean = sanitizeProfile(item, validProfiles.length, now)
+    if (clean && !seenIds.has(clean.id)) {
+      seenIds.add(clean.id)
+      validProfiles.push(clean)
+    }
+  }
+  if (validProfiles.length === 0) return null
+  const requestedActive = typeof parsed.activeProfileId === 'string' ? parsed.activeProfileId : ''
+  return normalizeFamily({
+    activeProfileId: seenIds.has(requestedActive) ? requestedActive : validProfiles[0].id,
+    profiles: validProfiles,
   })
 }
 
@@ -191,31 +260,14 @@ function normalizeFamily(store: FamilyStoreState): FamilyStoreState {
 function load(): FamilyStoreState {
   const now = Date.now()
   try {
-    const rawFamily = localStorage.getItem(FAMILY_STORAGE_KEY)
+    const rawFamily = typeof localStorage !== 'undefined' ? localStorage.getItem(FAMILY_STORAGE_KEY) : null
     if (rawFamily) {
-      const parsed: unknown = JSON.parse(rawFamily)
-      if (isRecord(parsed) && Array.isArray(parsed.profiles)) {
-        const seenIds = new Set<string>()
-        const validProfiles: FamilyProfile[] = []
-        for (const item of parsed.profiles) {
-          const clean = sanitizeProfile(item, validProfiles.length, now)
-          if (clean && !seenIds.has(clean.id)) {
-            seenIds.add(clean.id)
-            validProfiles.push(clean)
-          }
-        }
-        if (validProfiles.length > 0) {
-          const requestedActive = typeof parsed.activeProfileId === 'string' ? parsed.activeProfileId : ''
-          return normalizeFamily({
-            activeProfileId: seenIds.has(requestedActive) ? requestedActive : validProfiles[0].id,
-            profiles: validProfiles,
-          })
-        }
-      }
+      const sanitized = sanitizeFamilyStore(JSON.parse(rawFamily), now)
+      if (sanitized) return sanitized
     }
 
     // Migra dados existentes do speakquest:v1 se houver
-    const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY)
+    const rawLegacy = typeof localStorage !== 'undefined' ? localStorage.getItem(LEGACY_STORAGE_KEY) : null
     const legacyGame = rawLegacy ? sanitizeGameState(JSON.parse(rawLegacy), now) : undefined
     const defaultProfile = createDefaultProfile(now, legacyGame)
 
@@ -223,7 +275,9 @@ function load(): FamilyStoreState {
       activeProfileId: defaultProfile.id,
       profiles: [defaultProfile],
     }
-    localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(initialStore))
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(initialStore))
+    }
     return initialStore
   } catch {
     const fallback = createDefaultProfile(now)
@@ -276,7 +330,9 @@ function setFamilyState(updater: (s: FamilyStoreState) => FamilyStoreState) {
   if (next === familyState) return
   familyState = next
   try {
-    localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(familyState))
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(familyState))
+    }
   } catch {
     /* storage cheio/privado: segue apenas em memória */
   }
@@ -330,6 +386,68 @@ export const gameActions = Object.freeze({
     updateActiveProfile((s) => ({ ...s, hearts: MAX_HEARTS, lastHeartUpdate: Date.now() }))
   },
 
+  /** Registra um erro no banco de Repetição Espaçada (agenda revisão para 1 dia). */
+  recordMistake(exerciseId: string, lessonId: string, now = Date.now()) {
+    updateActiveProfile((s) => {
+      const prev = s.mistakes[exerciseId]
+      return {
+        ...s,
+        mistakes: {
+          ...s.mistakes,
+          [exerciseId]: {
+            exerciseId,
+            lessonId: lessonId || prev?.lessonId || '',
+            count: (prev?.count ?? 0) + 1,
+            stage: 0,
+            nextReviewAt: now + SRS_INTERVALS_DAYS[0] * DAY_MS,
+            lastMissedAt: new Date(now).toISOString(),
+          },
+        },
+      }
+    })
+  },
+
+  /** Avança o estágio SRS do exercício revisado com sucesso (1d → 3d → 7d → 14d → graduado). */
+  resolveMistake(exerciseId: string, now = Date.now()) {
+    updateActiveProfile((s) => {
+      const prev = s.mistakes[exerciseId]
+      if (!prev) return s
+      const nextStage = prev.stage + 1
+      const nextMistakes = { ...s.mistakes }
+      if (nextStage >= SRS_INTERVALS_DAYS.length) {
+        delete nextMistakes[exerciseId]
+      } else {
+        nextMistakes[exerciseId] = {
+          ...prev,
+          stage: nextStage,
+          nextReviewAt: now + SRS_INTERVALS_DAYS[nextStage] * DAY_MS,
+        }
+      }
+      return { ...s, mistakes: nextMistakes }
+    })
+  },
+
+  /** Conclui uma sessão de Revisão de Erros: soma XP, mantém ofensiva e recarrega vidas. */
+  completeReviewSession(xpEarned: number, refillHearts = true) {
+    const safeXp = toNonNegInt(xpEarned, 0)
+    updateActiveProfile((s) => {
+      const today = localDate()
+      let streak = s.streak
+      if (s.lastActiveDate !== today) {
+        streak = s.lastActiveDate === yesterday() ? s.streak + 1 : 1
+      }
+      return {
+        ...s,
+        xp: s.xp + safeXp,
+        streak,
+        longestStreak: Math.max(s.longestStreak, streak),
+        lastActiveDate: today,
+        hearts: refillHearts ? MAX_HEARTS : s.hearts,
+        lastHeartUpdate: refillHearts ? Date.now() : s.lastHeartUpdate,
+      }
+    })
+  },
+
   /** Conclui a lição: soma XP, atualiza ofensiva e regenera as vidas. */
   completeLesson(lessonId: string, xpEarned: number) {
     const safeXp = toNonNegInt(xpEarned, 0)
@@ -365,6 +483,7 @@ export const gameActions = Object.freeze({
       ...s,
       ...initialGameState,
       lessons: {},
+      mistakes: {},
       lastHeartUpdate: Date.now(),
     }))
   },
@@ -383,6 +502,7 @@ export const gameActions = Object.freeze({
     const newProfile: FamilyProfile = {
       ...initialGameState,
       lessons: {},
+      mistakes: {},
       lastHeartUpdate: now,
       id: makeId(),
       name: cleanName,
@@ -412,6 +532,12 @@ export const gameActions = Object.freeze({
       return { activeProfileId, profiles: remaining }
     })
   },
+
+  /** Recarrega do localStorage (útil em testes unitários). */
+  _reloadFromStorage() {
+    familyState = load()
+    listeners.forEach((l) => l())
+  },
 })
 
 // ---------- seletores ----------
@@ -435,6 +561,18 @@ export function msToNextHeart(s: GameState) {
   if (s.hearts >= MAX_HEARTS) return 0
   const last = Number.isFinite(s.lastHeartUpdate) ? s.lastHeartUpdate : Date.now()
   return Math.max(0, HEART_REGEN_MS - Math.max(0, Date.now() - last))
+}
+
+/** Erros prontos para revisão agora (nextReviewAt <= now), ordenados pelos mais urgentes. */
+export function getDueMistakes(s: GameState, now = Date.now()): MistakeRecord[] {
+  return Object.values(s.mistakes)
+    .filter((m) => m.nextReviewAt <= now)
+    .sort((a, b) => a.nextReviewAt - b.nextReviewAt || b.count - a.count)
+}
+
+/** Todos os erros salvos no perfil, ordenados pelo próximo agendamento. */
+export function getAllMistakes(s: GameState): MistakeRecord[] {
+  return Object.values(s.mistakes).sort((a, b) => a.nextReviewAt - b.nextReviewAt || b.count - a.count)
 }
 
 // ---------- hooks ----------

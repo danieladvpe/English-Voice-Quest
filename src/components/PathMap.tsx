@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Lock, Check, Star, Crown, BookOpen, Headphones, Mic, MessageCircle } from 'lucide-react'
+import { Lock, Check, Star, Crown, BookOpen, Headphones, Mic, MessageCircle, RotateCcw, Heart } from 'lucide-react'
 import type { Lesson, Unit } from '../types'
 import { UNITS } from '../data/lessons'
-import { useGameStore, isLessonCompleted, isLessonUnlocked } from '../store/useGameStore'
+import {
+  getAllMistakes,
+  getDueMistakes,
+  isLessonCompleted,
+  isLessonUnlocked,
+  MAX_HEARTS,
+  SRS_INTERVALS_DAYS,
+  useGameActions,
+  useGameSnapshot,
+} from '../store/useGameStore'
 import { sfx } from '../lib/sounds'
 
 type NodeState = 'locked' | 'available' | 'completed'
@@ -37,12 +46,17 @@ const OFFSETS = [0, 60, 90, 60, 0, -60, -90, -60]
 
 interface Props {
   onStartLesson: (lessonId: string) => void
+  onStartReview: () => void
 }
 
-/** Dashboard de Trilha: mapa vertical de unidades e lições. */
-export function PathMap({ onStartLesson }: Props) {
-  const game = useGameStore()
+/** Dashboard de Trilha: revisão espaçada (SRS) e mapa vertical de unidades e lições. */
+export function PathMap({ onStartLesson, onStartReview }: Props) {
+  const game = useGameSnapshot()
   const [openLesson, setOpenLesson] = useState<string | null>(null)
+
+  const allMistakes = getAllMistakes(game)
+  const dueMistakes = getDueMistakes(game)
+  const nextScheduled = allMistakes[0]
 
   // Próxima lição a fazer (balão "COMEÇAR")
   const nextLessonId = UNITS.flatMap((u) => (u.comingSoon ? [] : u.lessons)).find(
@@ -51,6 +65,53 @@ export function PathMap({ onStartLesson }: Props) {
 
   return (
     <div className="mx-auto max-w-xl px-4 pb-24 pt-6" onClick={() => setOpenLesson(null)}>
+      {allMistakes.length > 0 && (
+        <section
+          onClick={(e) => e.stopPropagation()}
+          className="mb-8 rounded-2xl border-2 border-duo-orange bg-duo-orange/10 p-4 shadow-[0_4px_0_rgba(255,150,0,0.25)]"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-duo-orange text-white">
+                <RotateCcw className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wide text-duo-orange">
+                  Revisão Espaçada (SRS · 1d / 3d / 7d / 14d)
+                </p>
+                <h2 className="text-lg font-extrabold text-duo-text">
+                  {dueMistakes.length > 0
+                    ? `${dueMistakes.length} ${dueMistakes.length === 1 ? 'erro pronto' : 'erros prontos'} para revisar`
+                    : `${allMistakes.length} ${allMistakes.length === 1 ? 'erro salvo' : 'erros salvos'} na fila`}
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold text-duo-gray-dark">
+                  {dueMistakes.length > 0
+                    ? 'Revise agora para fixar na memória de longo prazo.'
+                    : nextScheduled
+                      ? `Próxima revisão automática no ciclo de ${SRS_INTERVALS_DAYS[nextScheduled.stage] ?? 1}d — ou pratique agora.`
+                      : 'Pratique suas frases mais difíceis.'}
+                </p>
+              </div>
+            </div>
+            {game.hearts < MAX_HEARTS && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-duo-red shadow-sm">
+                <Heart className="h-3.5 w-3.5 fill-duo-red" /> +{MAX_HEARTS - game.hearts}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              sfx.tap()
+              onStartReview()
+            }}
+            className="btn-3d mt-4 w-full bg-duo-orange py-3 text-sm text-white shadow-[0_4px_0_#cc7800] active:shadow-none"
+          >
+            {dueMistakes.length > 0 ? 'Revisar erros agora (+10 XP)' : 'Praticar erros salvos (+10 XP)'}
+            {game.hearts < MAX_HEARTS ? ' · Recarrega ❤️' : ''}
+          </button>
+        </section>
+      )}
       {UNITS.map((unit) => {
         const theme = UNIT_THEME[unit.color]
         const unitDone = unit.lessons.every((l) => isLessonCompleted(game, l.id))
@@ -221,14 +282,15 @@ function PathNode({ lesson, unit, state, offset, isNext, isOpen, onToggle, onSta
 }
 
 function ResetButton() {
-  const game = useGameStore()
+  const game = useGameSnapshot()
+  const actions = useGameActions()
   return (
     <div className="text-center">
       <button
         type="button"
         onClick={() => {
           if (confirm(`Apagar todo o progresso de "${game.activeProfile.name}" (XP, ofensiva e lições)?`)) {
-            game.resetProgress()
+            actions.resetProgress()
           }
         }}
         className="text-xs font-bold uppercase text-duo-gray-dark hover:text-duo-red"

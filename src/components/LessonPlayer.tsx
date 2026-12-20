@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Heart, CheckCircle2, XCircle, SkipForward } from 'lucide-react'
+import { X, Heart, CheckCircle2, XCircle, SkipForward, RotateCcw } from 'lucide-react'
 import type { Exercise, Lesson } from '../types'
 import { useGameActions, useGameSnapshot } from '../store/useGameStore'
 import { clearLessonCheckpoint, loadLessonCheckpoint, saveLessonCheckpoint } from '../lib/lessonCheckpoint'
@@ -24,17 +24,20 @@ const TYPE_LABEL: Record<Exercise['type'], string> = {
 interface Props {
   profileId: string
   lesson: Lesson
+  mode?: 'lesson' | 'review'
   onExit: () => void
+  onStartReview?: () => void
   registerBackHandler?: (handler: (() => boolean) | null) => void
 }
 
-/** Motor de lição: fila de exercícios, progresso, vidas, checkpoint e feedback. */
-export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }: Props) {
+/** Motor de lição e revisão SRS: fila de exercícios, progresso, vidas, checkpoint e feedback. */
+export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onStartReview, registerBackHandler }: Props) {
   const { hearts } = useGameSnapshot()
   const actions = useGameActions()
+  const isReview = mode === 'review'
 
-  // Lê checkpoint do sessionStorage uma única vez na montagem
-  const [initialCheckpoint] = useState(() => loadLessonCheckpoint(profileId, lesson))
+  // Lê checkpoint do sessionStorage uma única vez na montagem (apenas para lições regulares)
+  const [initialCheckpoint] = useState(() => (isReview ? null : loadLessonCheckpoint(profileId, lesson)))
   const [queue, setQueue] = useState<Exercise[]>(() => initialCheckpoint?.queue ?? lesson.exercises)
   const [index, setIndex] = useState(() => initialCheckpoint?.index ?? 0)
   const [result, setResult] = useState<AnswerResult | null>(() => initialCheckpoint?.result ?? null)
@@ -49,9 +52,9 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
   const current = queue[index]
   const progress = finished ? 1 : solved / total
 
-  // Salva checkpoint da lição em andamento no sessionStorage
+  // Salva checkpoint da lição regular em andamento no sessionStorage
   useEffect(() => {
-    if (finished) return
+    if (finished || isReview) return
     saveLessonCheckpoint(profileId, lesson.id, {
       queue,
       index,
@@ -61,17 +64,17 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
       elapsedSeconds: Math.round((Date.now() - startedAt.current) / 1000),
       result,
     })
-  }, [profileId, lesson.id, queue, index, solved, mistakes, result, finished])
+  }, [profileId, lesson.id, queue, index, solved, mistakes, result, finished, isReview])
 
   // Intercepta o botão Voltar (Android/PWA): abre confirmExit em vez de fechar o app
-  const backStateRef = useRef({ finished: !!finished, hearts, result: !!result, confirmExit })
-  backStateRef.current = { finished: !!finished, hearts, result: !!result, confirmExit }
+  const backStateRef = useRef({ finished: !!finished, hearts, result: !!result, confirmExit, isReview })
+  backStateRef.current = { finished: !!finished, hearts, result: !!result, confirmExit, isReview }
 
   useEffect(() => {
     if (!registerBackHandler) return
     registerBackHandler(() => {
       const s = backStateRef.current
-      if (s.finished || (s.hearts <= 0 && !s.result)) {
+      if (s.finished || (!s.isReview && s.hearts <= 0 && !s.result)) {
         return false
       }
       setConfirmExit((open) => !open)
@@ -87,15 +90,21 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
       if (r.status === 'correct') {
         sfx.correct()
         setSolved((s) => s + 1)
+        if (isReview) {
+          actions.resolveMistake(current.id)
+        }
       } else if (r.status === 'skipped') {
         setSolved((s) => s + 1)
       } else {
         sfx.wrong()
         setMistakes((m) => m + 1)
-        actions.loseHeart()
+        actions.recordMistake(current.id, isReview ? '' : lesson.id)
+        if (!isReview) {
+          actions.loseHeart()
+        }
       }
     },
-    [result, actions],
+    [result, actions, isReview, current.id, lesson.id],
   )
 
   const next = useCallback(() => {
@@ -115,15 +124,19 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
       const xp = BASE_XP + (mistakes === 0 ? PERFECT_BONUS : 0)
       const accuracy = Math.max(0, Math.round(((total - mistakes) / total) * 100))
       const seconds = Math.round((Date.now() - startedAt.current) / 1000)
-      clearLessonCheckpoint(profileId, lesson.id)
-      actions.completeLesson(lesson.id, xp)
+      if (isReview) {
+        actions.completeReviewSession(xp, true)
+      } else {
+        clearLessonCheckpoint(profileId, lesson.id)
+        actions.completeLesson(lesson.id, xp)
+      }
       sfx.complete()
       setFinished({ xp, accuracy, seconds })
     } else {
       setIndex(nextIndex)
     }
     setResult(null)
-  }, [result, queue, current, index, mistakes, total, actions, profileId, lesson.id])
+  }, [result, queue, current, index, mistakes, total, actions, profileId, lesson.id, isReview])
 
   const nextRef = useRef(next)
   nextRef.current = next
@@ -146,28 +159,30 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
   }, [])
 
   const handleConfirmExit = useCallback(() => {
-    clearLessonCheckpoint(profileId, lesson.id)
+    if (!isReview) {
+      clearLessonCheckpoint(profileId, lesson.id)
+    }
     onExit()
-  }, [profileId, lesson.id, onExit])
+  }, [profileId, lesson.id, onExit, isReview])
 
   if (finished) {
     return <LessonComplete lesson={lesson} {...finished} onContinue={onExit} />
   }
 
-  if (hearts <= 0 && !result) {
-    return <OutOfHearts onExit={handleConfirmExit} />
+  if (!isReview && hearts <= 0 && !result) {
+    return <OutOfHearts onExit={handleConfirmExit} onStartReview={onStartReview} />
   }
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* Cabeçalho: sair, progresso, vidas */}
+      {/* Cabeçalho: sair, progresso, vidas / modo revisão */}
       <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6">
         <button type="button" onClick={() => setConfirmExit(true)} aria-label="Sair da lição" className="text-duo-gray-dark hover:text-duo-text">
           <X className="h-7 w-7" strokeWidth={3} />
         </button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-duo-gray">
           <motion.div
-            className="relative h-full rounded-full bg-duo-green"
+            className={`relative h-full rounded-full ${isReview ? 'bg-duo-orange' : 'bg-duo-green'}`}
             initial={false}
             animate={{ width: `${Math.max(progress * 100, 2)}%` }}
             transition={{ type: 'spring', stiffness: 120, damping: 18 }}
@@ -175,10 +190,17 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
             <span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/30" />
           </motion.div>
         </div>
-        <motion.div key={hearts} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="flex items-center gap-1">
-          <Heart className="h-6 w-6 fill-duo-red text-duo-red" />
-          <span className="text-lg font-extrabold text-duo-red">{hearts}</span>
-        </motion.div>
+        {isReview ? (
+          <div className="flex items-center gap-1 rounded-xl bg-duo-orange/15 px-2.5 py-1 text-xs font-extrabold uppercase text-duo-orange">
+            <RotateCcw className="h-4 w-4" />
+            SRS
+          </div>
+        ) : (
+          <motion.div key={hearts} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="flex items-center gap-1">
+            <Heart className="h-6 w-6 fill-duo-red text-duo-red" />
+            <span className="text-lg font-extrabold text-duo-red">{hearts}</span>
+          </motion.div>
+        )}
       </div>
 
       {/* Exercício atual */}
@@ -193,7 +215,8 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
           >
             <p className="mb-2 text-sm font-extrabold uppercase tracking-wide text-duo-purple">
               {TYPE_LABEL[current.type]}
-              {retried.current.has(current.id) && index >= total && (
+              {isReview && <span className="ml-2 text-duo-orange">• Revisão espaçada</span>}
+              {!isReview && retried.current.has(current.id) && index >= total && (
                 <span className="ml-2 text-duo-orange">• Erro anterior</span>
               )}
             </p>
@@ -239,12 +262,14 @@ export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }:
               <h3 id="confirm-exit-title" className="mt-3 text-xl font-extrabold">
                 Espere, não vá embora!
               </h3>
-              <p className="mt-1 text-duo-gray-dark">Se sair agora, vai perder o progresso desta lição.</p>
+              <p className="mt-1 text-duo-gray-dark">
+                {isReview ? 'Se sair agora, você não concluirá a revisão e a recarga de vidas.' : 'Se sair agora, vai perder o progresso desta lição.'}
+              </p>
               <button type="button" onClick={() => setConfirmExit(false)} className="btn-blue mt-6 w-full py-3.5">
                 Continuar aprendendo
               </button>
               <button type="button" onClick={handleConfirmExit} className="mt-3 w-full py-3 font-extrabold uppercase text-duo-red">
-                Sair da lição
+                {isReview ? 'Sair da revisão' : 'Sair da lição'}
               </button>
             </motion.div>
           </motion.div>
@@ -273,6 +298,7 @@ function FeedbackSheet({ result, onContinue }: { result: AnswerResult; onContinu
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      aria-live="polite"
       className={`fixed inset-x-0 bottom-0 z-40 ${styles.bg} pb-[env(safe-area-inset-bottom)]`}
     >
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:py-7">

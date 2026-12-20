@@ -2122,3 +2122,13 @@ export function findLesson(lessonId: string): { lesson: Lesson; unit: Unit } | u
   }
   return undefined
 }
+
+export function findExerciseById(exerciseId: string): { exercise: Lesson['exercises'][number]; lesson: Lesson; unit: Unit } | undefined {
+  for (const unit of UNITS) {
+    for (const lesson of unit.lessons) {
+      const exercise = lesson.exercises.find((e) => e.id === exerciseId)
+      if (exercise) return { exercise, lesson, unit }
+    }
+  }
+  return undefined
+}

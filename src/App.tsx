@@ -2,22 +2,28 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { TopBar } from './components/TopBar'
 import { PathMap } from './components/PathMap'
 import { LessonPlayer } from './components/LessonPlayer'
-import { findLesson } from './data/lessons'
-import { isLessonUnlocked, useGameSnapshot } from './store/useGameStore'
+import { findExerciseById, findLesson } from './data/lessons'
+import type { Lesson } from './types'
+import { getAllMistakes, getDueMistakes, isLessonUnlocked, useGameSnapshot } from './store/useGameStore'
 import { clearLessonCheckpoint, getActiveCheckpointLessonId } from './lib/lessonCheckpoint'
 
-type View = { screen: 'path' } | { screen: 'lesson'; lessonId: string }
+type View =
+  | { screen: 'path' }
+  | { screen: 'lesson'; lessonId: string }
+  | { screen: 'review'; reviewLesson: Lesson; sessionKey: number }
 
 interface HistoryRouteState {
-  screen: 'path' | 'lesson'
+  screen: 'path' | 'lesson' | 'review'
   lessonId?: string
   hasBackEntry?: boolean
 }
 
+const MAX_REVIEW_EXERCISES = 5
+
 function readHistoryState(): HistoryRouteState | null {
   if (typeof window === 'undefined') return null
   const st = window.history.state as Partial<HistoryRouteState> | null
-  if (!st || (st.screen !== 'path' && st.screen !== 'lesson')) return null
+  if (!st || (st.screen !== 'path' && st.screen !== 'lesson' && st.screen !== 'review')) return null
   return {
     screen: st.screen,
     lessonId: typeof st.lessonId === 'string' ? st.lessonId : undefined,
@@ -28,6 +34,23 @@ function readHistoryState(): HistoryRouteState | null {
 function isPlayableLesson(lessonId: string): boolean {
   const found = findLesson(lessonId)
   return !!(found && found.lesson.exercises.length > 0)
+}
+
+function buildReviewLesson(game: ReturnType<typeof useGameSnapshot>): Lesson | null {
+  const due = getDueMistakes(game)
+  const pool = due.length > 0 ? due : getAllMistakes(game)
+  const exercises = pool
+    .map((m) => findExerciseById(m.exerciseId)?.exercise)
+    .filter((ex): ex is Lesson['exercises'][number] => !!ex)
+    .slice(0, MAX_REVIEW_EXERCISES)
+
+  if (exercises.length === 0) return null
+  return {
+    id: 'srs-review',
+    title: 'Revisão de Erros',
+    description: 'Prática espaçada das frases que você errou anteriormente',
+    exercises,
+  }
 }
 
 export default function App() {
@@ -79,17 +102,21 @@ export default function App() {
 
       const currentView = viewRef.current
       const currentGame = gameRef.current
-      if (currentView.screen === 'lesson') {
+      if (currentView.screen === 'lesson' || currentView.screen === 'review') {
         const intercepted = lessonBackHandlerRef.current?.() ?? false
         if (intercepted) {
-          // Reinsere o estado da lição no histórico para manter a interceptação ativa
+          // Reinsere o estado da sessão no histórico para manter a interceptação ativa
           window.history.pushState(
-            { screen: 'lesson', lessonId: currentView.lessonId, hasBackEntry: true } satisfies HistoryRouteState,
+            currentView.screen === 'lesson'
+              ? ({ screen: 'lesson', lessonId: currentView.lessonId, hasBackEntry: true } satisfies HistoryRouteState)
+              : ({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState),
             '',
           )
           return
         }
-        clearLessonCheckpoint(currentGame.activeProfile.id, currentView.lessonId)
+        if (currentView.screen === 'lesson') {
+          clearLessonCheckpoint(currentGame.activeProfile.id, currentView.lessonId)
+        }
         setView({ screen: 'path' })
         return
       }
@@ -117,24 +144,50 @@ export default function App() {
     setView({ screen: 'lesson', lessonId })
   }, [])
 
-  const exitLesson = useCallback(() => {
+  const startReview = useCallback(() => {
+    const reviewLesson = buildReviewLesson(gameRef.current)
+    if (!reviewLesson) return
     const currentView = viewRef.current
     if (currentView.screen === 'lesson') {
-      clearLessonCheckpoint(activeProfileId, currentView.lessonId)
+      clearLessonCheckpoint(gameRef.current.activeProfile.id, currentView.lessonId)
+      window.history.replaceState({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState, '')
+    } else {
+      window.history.pushState({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState, '')
+    }
+    setView({ screen: 'review', reviewLesson, sessionKey: Date.now() })
+  }, [])
+
+  const exitSession = useCallback(() => {
+    const currentView = viewRef.current
+    if (currentView.screen === 'lesson') {
+      clearLessonCheckpoint(gameRef.current.activeProfile.id, currentView.lessonId)
     }
     setView({ screen: 'path' })
     const hist = readHistoryState()
-    if (hist?.screen === 'lesson' && hist.hasBackEntry) {
+    if ((hist?.screen === 'lesson' || hist?.screen === 'review') && hist.hasBackEntry) {
       intentionalExitRef.current = true
       window.history.back()
     } else {
       window.history.replaceState({ screen: 'path' } satisfies HistoryRouteState, '')
     }
-  }, [activeProfileId])
+  }, [])
 
   const registerBackHandler = useCallback((handler: (() => boolean) | null) => {
     lessonBackHandlerRef.current = handler
   }, [])
+
+  if (view.screen === 'review') {
+    return (
+      <LessonPlayer
+        key={`review-${activeProfileId}-${view.sessionKey}`}
+        profileId={activeProfileId}
+        lesson={view.reviewLesson}
+        mode="review"
+        onExit={exitSession}
+        registerBackHandler={registerBackHandler}
+      />
+    )
+  }
 
   if (view.screen === 'lesson') {
     const found = findLesson(view.lessonId)
@@ -144,7 +197,9 @@ export default function App() {
           key={`${activeProfileId}-${view.lessonId}`}
           profileId={activeProfileId}
           lesson={found.lesson}
-          onExit={exitLesson}
+          mode="lesson"
+          onExit={exitSession}
+          onStartReview={startReview}
           registerBackHandler={registerBackHandler}
         />
       )
@@ -154,7 +209,7 @@ export default function App() {
   return (
     <div className="min-h-full bg-white">
       <TopBar />
-      <PathMap onStartLesson={startLesson} />
+      <PathMap onStartLesson={startLesson} onStartReview={startReview} />
     </div>
   )
 }
