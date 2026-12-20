@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MicOff } from 'lucide-react'
+import { Keyboard, Mic, MicOff, Send } from 'lucide-react'
 import type { SpeakingExercise as SpeakingEx } from '../../types'
 import { useSpeech } from '../../hooks/useSpeech'
 import { compareSpeech, type WordResult } from '../../lib/compare'
@@ -10,8 +10,9 @@ import { MicButton } from '../MicButton'
 import { ExerciseFooter, ExerciseTitle, type ExerciseProps } from './shared'
 
 const MAX_ATTEMPTS = 2
+const MIC_OPEN_DELAY_MS = 150
 
-/** Modo Speaking (Pronúncia & Shadowing). */
+/** Modo Speaking (Pronúncia & Shadowing) com fallback jogável por digitação. */
 export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<SpeakingEx>) {
   const speech = useSpeech()
   const [words, setWords] = useState<WordResult[] | null>(null)
@@ -25,12 +26,9 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exercise.id])
 
-  const record = async () => {
-    sfx.micOn()
-    const result = await speech.listen()
-    if (!result) return
-    // Escolhe a alternativa reconhecida mais próxima da frase-alvo
-    const best = result.alternatives
+  const evaluateAlternatives = (alternatives: string[]) => {
+    if (locked || alternatives.length === 0) return
+    const best = alternatives
       .map((alt) => ({ alt, ...compareSpeech(exercise.text, alt) }))
       .sort((a, b) => b.score - a.score)[0]
     setWords(best.words)
@@ -41,10 +39,23 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
     if (best.score >= threshold) {
       onAnswer({ status: 'correct', note: `Precisão: ${Math.round(best.score * 100)}%` })
     } else if (n >= MAX_ATTEMPTS) {
-      onAnswer({ status: 'wrong', correctAnswer: exercise.text, note: `Você disse: “${best.alt}”` })
+      onAnswer({ status: 'wrong', correctAnswer: exercise.text, note: `Sua resposta: “${best.alt}”` })
     } else {
       sfx.wrong()
     }
+  }
+
+  const record = async () => {
+    speech.cancel()
+    sfx.micOn()
+    const result = await speech.listen({ delayMs: MIC_OPEN_DELAY_MS })
+    if (!result) return
+    evaluateAlternatives(result.alternatives)
+  }
+
+  const submitTyped = (text: string) => {
+    sfx.tap()
+    evaluateAlternatives([text])
   }
 
   const missed = words?.filter((w) => !w.correct).length ?? 0
@@ -89,7 +100,7 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
             className="rounded-2xl bg-duo-red/10 px-4 py-3 text-center font-bold text-duo-red-dark"
           >
             Quase! Repita as palavras em vermelho. ({attempts}/{MAX_ATTEMPTS})
-            {heard && <span className="mt-1 block text-sm font-semibold opacity-80">Ouvi: “{heard}”</span>}
+            {heard && <span className="mt-1 block text-sm font-semibold opacity-80">Captado: “{heard}”</span>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -98,39 +109,139 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
         speech={speech}
         locked={locked}
         onStart={record}
+        onSubmitText={submitTyped}
+        placeholder="Digite a frase em inglês..."
         onSkip={() => onAnswer({ status: 'skipped', correctAnswer: exercise.text })}
       />
     </div>
   )
 }
 
-/** Área do microfone + mensagens de erro + rodapé "Não posso falar agora". Reutilizada no Roleplay. */
+/** Área do microfone + fallback jogável por digitação + rodapé "Não posso falar agora". Reutilizada no Roleplay. */
 export function SpeechArea({
   speech,
   locked,
   onStart,
+  onSubmitText,
   onSkip,
+  placeholder = 'Digite sua resposta em inglês...',
 }: {
   speech: ReturnType<typeof useSpeech>
   locked: boolean
   onStart: () => void
+  onSubmitText: (text: string) => void
   onSkip: () => void
+  placeholder?: string
 }) {
+  const [typingMode, setTypingMode] = useState(() => !speech.sttSupported)
+  const [typedText, setTypedText] = useState('')
+
+  const useTyping = !speech.sttSupported || typingMode
+
+  const switchToTyping = () => {
+    sfx.tap()
+    speech.cancel()
+    speech.clearError()
+    setTypingMode(true)
+  }
+
+  const switchToMic = () => {
+    sfx.tap()
+    speech.clearError()
+    setTypingMode(false)
+  }
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    const clean = typedText.trim()
+    if (locked || !clean) return
+    onSubmitText(clean)
+    setTypedText('')
+  }
+
   return (
     <>
       <div className="flex flex-col items-center gap-4 pb-4">
-        {speech.sttSupported ? (
-          <MicButton isListening={speech.isListening} disabled={locked} onStart={onStart} onStop={speech.stopListening} />
-        ) : (
-          <div className="flex flex-col items-center gap-2 rounded-2xl bg-duo-gray/50 p-4 text-center font-semibold text-duo-gray-dark">
-            <MicOff className="h-8 w-8" />
-            Seu navegador não suporta reconhecimento de voz. Use o Google Chrome ou Microsoft Edge.
+        {useTyping ? (
+          <div className="w-full max-w-lg space-y-3">
+            {!speech.sttSupported && (
+              <div className="flex items-center justify-center gap-2 rounded-2xl bg-duo-gray/40 px-4 py-2.5 text-center text-sm font-semibold text-duo-text">
+                <MicOff className="h-4 w-4 shrink-0 text-duo-gray-dark" />
+                <span>Microfone indisponível neste navegador — responda digitando abaixo.</span>
+              </div>
+            )}
+            <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 sm:flex-row">
+              <input
+                type="text"
+                lang="en"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={locked}
+                value={typedText}
+                onChange={(e) => setTypedText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') e.stopPropagation()
+                }}
+                placeholder={placeholder}
+                aria-label={placeholder}
+                className="flex-1 rounded-2xl border-2 border-duo-gray bg-white px-4 py-3 text-base font-bold text-duo-text focus:border-duo-blue focus:outline-none disabled:bg-gray-100"
+              />
+              <button
+                type="submit"
+                disabled={locked || !typedText.trim()}
+                className={`${!typedText.trim() || locked ? 'btn-disabled' : 'btn-primary'} flex items-center justify-center gap-2 px-6 py-3`}
+              >
+                <Send className="h-4 w-4" />
+                Verificar
+              </button>
+            </form>
+            {speech.sttSupported && !locked && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={switchToMic}
+                  className="inline-flex items-center gap-1.5 text-sm font-extrabold text-duo-blue hover:underline"
+                >
+                  <Mic className="h-4 w-4" />
+                  Voltar para o microfone
+                </button>
+              </div>
+            )}
           </div>
+        ) : (
+          <>
+            <MicButton isListening={speech.isListening} disabled={locked} onStart={onStart} onStop={speech.stopListening} />
+            <div className="min-h-[1.75rem] text-center text-lg font-semibold text-duo-blue-dark" aria-live="polite">
+              {speech.isListening && (speech.interim ? `“${speech.interim}”` : '…')}
+            </div>
+            {speech.errorMessage && (
+              <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-duo-red/30 bg-duo-red/5 px-4 py-3 text-center">
+                <p className="text-sm font-bold text-duo-red-dark">{speech.errorMessage}</p>
+                {!locked && (
+                  <button
+                    type="button"
+                    onClick={switchToTyping}
+                    className="btn-blue flex items-center gap-1.5 px-4 py-2 text-xs"
+                  >
+                    <Keyboard className="h-4 w-4" />
+                    Responder digitando
+                  </button>
+                )}
+              </div>
+            )}
+            {!speech.errorMessage && !locked && (
+              <button
+                type="button"
+                onClick={switchToTyping}
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-duo-gray-dark hover:text-duo-blue"
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                Prefiro digitar
+              </button>
+            )}
+          </>
         )}
-        <div className="min-h-[1.75rem] text-center text-lg font-semibold text-duo-blue-dark">
-          {speech.isListening && (speech.interim ? `“${speech.interim}”` : '…')}
-        </div>
-        {speech.errorMessage && <p className="text-center font-bold text-duo-red">{speech.errorMessage}</p>}
       </div>
 
       <ExerciseFooter>

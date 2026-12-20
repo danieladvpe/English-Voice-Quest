@@ -11,8 +11,9 @@ import { ExerciseTitle, type ExerciseProps } from './shared'
 
 const MAX_ATTEMPTS = 2
 const SIMILARITY_PASS = 0.6
+const MIC_OPEN_DELAY_MS = 150
 
-/** Avalia se a resposta falada faz sentido no contexto do diálogo. */
+/** Avalia se a resposta falada ou digitada faz sentido no contexto do diálogo. */
 function evaluate(exercise: RoleplayEx, spoken: string): { ok: boolean; score: number } {
   const best = Math.max(...exercise.suggestedResponses.map((r) => similarity(r.text, spoken)))
   const spokenNorm = ` ${tokenize(spoken).join(' ')} `
@@ -21,7 +22,7 @@ function evaluate(exercise: RoleplayEx, spoken: string): { ok: boolean; score: n
   return { ok: best >= SIMILARITY_PASS || (hasKeyword && wordCount >= 2), score: best }
 }
 
-/** Modo Roleplay (Mini-Diálogo). */
+/** Modo Roleplay (Mini-Diálogo) com fallback jogável por digitação. */
 export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<RoleplayEx>) {
   const speech = useSpeech()
   const [showTranslation, setShowTranslation] = useState(false)
@@ -34,11 +35,9 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exercise.id])
 
-  const record = async () => {
-    sfx.micOn()
-    const result = await speech.listen()
-    if (!result) return
-    const best = result.alternatives
+  const evaluateAlternatives = (alternatives: string[]) => {
+    if (locked || alternatives.length === 0) return
+    const best = alternatives
       .map((alt) => ({ alt, ...evaluate(exercise, alt) }))
       .sort((a, b) => Number(b.ok) - Number(a.ok) || b.score - a.score)[0]
     setUserReply({ text: best.alt, ok: best.ok })
@@ -50,11 +49,24 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
       onAnswer({
         status: 'wrong',
         correctAnswer: exercise.suggestedResponses[0].text,
-        note: `Você disse: “${best.alt}”`,
+        note: `Sua resposta: “${best.alt}”`,
       })
     } else {
       sfx.wrong()
     }
+  }
+
+  const record = async () => {
+    speech.cancel()
+    sfx.micOn()
+    const result = await speech.listen({ delayMs: MIC_OPEN_DELAY_MS })
+    if (!result) return
+    evaluateAlternatives(result.alternatives)
+  }
+
+  const submitTyped = (text: string) => {
+    sfx.tap()
+    evaluateAlternatives([text])
   }
 
   return (
@@ -154,6 +166,8 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
         speech={speech}
         locked={locked}
         onStart={record}
+        onSubmitText={submitTyped}
+        placeholder="Digite sua resposta ao diálogo em inglês..."
         onSkip={() => onAnswer({ status: 'skipped', correctAnswer: exercise.suggestedResponses[0].text })}
       />
     </div>
