@@ -36,6 +36,50 @@ body {
   outline-offset: 2px;
 }
 
+/* Animações GPU puras (substituem repeat: Infinity em JS no PathMap) */
+@keyframes sq-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes sq-pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.animate-sq-float {
+  animation: sq-float 1.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-sq-pulse-ring {
+  animation: sq-pulse-ring 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sq-float,
+  .animate-sq-pulse-ring {
+    animation: none;
+  }
+}
+
+/* Adia layout/paint das unidades abaixo da dobra para reduzir TBT mobile */
+.unit-section-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
 /* Botão "3D" estilo Duolingo */
 @utility btn-3d {
   @apply relative select-none rounded-2xl font-extrabold uppercase tracking-wide transition-transform active:translate-y-1 disabled:cursor-not-allowed;

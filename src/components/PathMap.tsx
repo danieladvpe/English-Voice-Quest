@@ -16,27 +16,31 @@ import { sfx } from '../lib/sounds'
 
 type NodeState = 'locked' | 'available' | 'completed'
 
-const UNIT_THEME: Record<UnitMeta['color'], { bg: string; shadow: string; node: string; nodeShadow: string; text: string }> = {
+// Cores dos banners e textos garantem contraste WCAG AA >= 4,5:1 contra branco
+const UNIT_THEME: Record<
+  UnitMeta['color'],
+  { bg: string; shadow: string; node: string; nodeShadow: string; text: string }
+> = {
   green: {
-    bg: 'bg-duo-green',
-    shadow: 'shadow-[0_4px_0_var(--color-duo-green-dark)]',
+    bg: 'bg-[#377e00]',
+    shadow: 'shadow-[0_4px_0_#285e00]',
     node: 'bg-duo-green',
     nodeShadow: '0 8px 0 var(--color-duo-green-dark)',
-    text: 'text-duo-green',
+    text: 'text-[#377e00]',
   },
   blue: {
-    bg: 'bg-duo-blue',
-    shadow: 'shadow-[0_4px_0_var(--color-duo-blue-dark)]',
+    bg: 'bg-[#0b74b3]',
+    shadow: 'shadow-[0_4px_0_#085888]',
     node: 'bg-duo-blue',
     nodeShadow: '0 8px 0 var(--color-duo-blue-dark)',
-    text: 'text-duo-blue',
+    text: 'text-[#0b74b3]',
   },
   purple: {
-    bg: 'bg-duo-purple',
-    shadow: 'shadow-[0_4px_0_#a568cc]',
+    bg: 'bg-[#7b35b8]',
+    shadow: 'shadow-[0_4px_0_#5e2590]',
     node: 'bg-duo-purple',
     nodeShadow: '0 8px 0 #a568cc',
-    text: 'text-duo-purple',
+    text: 'text-[#7b35b8]',
   },
 }
 
@@ -63,7 +67,7 @@ export function PathMap({ onStartLesson, onStartReview }: Props) {
   )?.id
 
   return (
-    <div className="mx-auto max-w-xl px-4 pb-24 pt-6" onClick={() => setOpenLesson(null)}>
+    <main className="mx-auto max-w-xl px-4 pb-24 pt-6" onClick={() => setOpenLesson(null)}>
       {allMistakes.length > 0 && (
         <section
           onClick={(e) => e.stopPropagation()}
@@ -111,18 +115,18 @@ export function PathMap({ onStartLesson, onStartReview }: Props) {
           </button>
         </section>
       )}
-      {UNITS_META.map((unit) => {
+      {UNITS_META.map((unit, unitIndex) => {
         const theme = UNIT_THEME[unit.color]
         const unitDone = unit.lessons.every((l) => isLessonCompleted(game, l.id))
         return (
-          <section key={unit.id} className="mb-12">
+          <section key={unit.id} className={`mb-12 ${unitIndex > 0 ? 'unit-section-deferred' : ''}`}>
             <div className={`${theme.bg} ${theme.shadow} flex items-center justify-between rounded-2xl p-4 text-white`}>
               <div>
-                <p className="text-sm font-extrabold uppercase opacity-80">Unidade {unit.number}</p>
+                <p className="text-sm font-extrabold uppercase">Unidade {unit.number}</p>
                 <h2 className="text-xl font-extrabold">{unit.title}</h2>
-                <p className="text-sm font-semibold opacity-90">{unit.description}</p>
+                <p className="text-sm font-semibold">{unit.description}</p>
               </div>
-              <BookOpen className="h-8 w-8 shrink-0 opacity-80" />
+              <BookOpen className="h-8 w-8 shrink-0" aria-hidden />
             </div>
             {unit.comingSoon && (
               <p className="mt-3 text-center text-sm font-extrabold uppercase tracking-wide text-duo-gray-dark">
@@ -161,7 +165,7 @@ export function PathMap({ onStartLesson, onStartReview }: Props) {
       })}
 
       <ResetButton />
-    </div>
+    </main>
   )
 }
 
@@ -188,40 +192,36 @@ function PathNode({ lesson, unit, state, offset, isNext, isOpen, onToggle, onSta
   return (
     <div className="relative" style={{ transform: `translateX(${offset}px)` }} onClick={(e) => e.stopPropagation()}>
       {isNext && !isOpen && (
-        <m.div
-          animate={{ y: [0, -6, 0] }}
-          transition={{ repeat: Infinity, duration: 1.4 }}
-          className={`absolute -top-14 left-1/2 z-10 -ml-[3.25rem] w-[6.5rem] rounded-xl border-2 border-duo-gray bg-white px-3 py-2 text-center text-sm font-extrabold uppercase ${theme.text}`}
+        <div
+          className={`animate-sq-float absolute -top-14 left-1/2 z-10 -ml-[3.25rem] w-[6.5rem] rounded-xl border-2 border-duo-gray bg-white px-3 py-2 text-center text-sm font-extrabold uppercase ${theme.text}`}
         >
           Começar
           <span className="absolute -bottom-2 left-1/2 -ml-1.5 h-3 w-3 rotate-45 border-b-2 border-r-2 border-duo-gray bg-white" />
-        </m.div>
+        </div>
       )}
 
       {isNext && (
-        <m.span
-          className="absolute -inset-2 rounded-[50%] border-4 border-duo-gray"
-          animate={{ scale: [1, 1.08, 1] }}
-          transition={{ repeat: Infinity, duration: 1.6 }}
+        <span
+          aria-hidden
+          className="animate-sq-pulse-ring pointer-events-none absolute -inset-2 rounded-[50%] border-4 border-duo-gray"
         />
       )}
 
-      <m.button
+      <button
         type="button"
         aria-label={`${lesson.title} (${state === 'locked' ? 'bloqueada' : state === 'completed' ? 'concluída' : 'disponível'})`}
         onClick={() => {
           sfx.tap()
           onToggle()
         }}
-        whileTap={{ y: 6, boxShadow: '0 2px 0 rgba(0,0,0,0.15)' }}
         style={{ boxShadow: nodeShadow }}
-        className={`relative flex h-[70px] w-[76px] items-center justify-center rounded-[50%] ${nodeColor}`}
+        className={`relative flex h-[70px] w-[76px] items-center justify-center rounded-[50%] transition-transform active:translate-y-1.5 ${nodeColor}`}
       >
         <Icon
           className={`h-8 w-8 ${state === 'locked' ? 'text-duo-gray-dark' : 'text-white'} ${state === 'available' ? 'fill-white' : ''}`}
           strokeWidth={3}
         />
-      </m.button>
+      </button>
 
       <AnimatePresence>
         {isOpen && (

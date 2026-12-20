@@ -55,8 +55,8 @@ export function TopBar() {
                 title="Instalar App no Android"
                 className={`flex items-center gap-1 rounded-2xl px-2.5 py-1.5 text-xs font-extrabold uppercase transition active:scale-95 ${
                   canPrompt
-                    ? 'bg-duo-green text-white shadow-[0_2px_0_var(--color-duo-green-dark)]'
-                    : 'border-2 border-duo-blue/40 bg-duo-blue/10 text-duo-blue-dark'
+                    ? 'bg-[#377e00] text-white shadow-[0_2px_0_#285e00]'
+                    : 'border-2 border-[#0b74b3]/40 bg-duo-blue/10 text-[#0b74b3]'
                 }`}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden />
