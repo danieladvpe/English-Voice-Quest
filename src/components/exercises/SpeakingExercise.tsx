@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Keyboard, Mic, MicOff, Send } from 'lucide-react'
+import { m, AnimatePresence } from 'framer-motion'
+import { Keyboard, Mic, MicOff, Send, ShieldCheck } from 'lucide-react'
 import type { SpeakingExercise as SpeakingEx } from '../../types'
 import { useSpeech } from '../../hooks/useSpeech'
 import { compareSpeech, type WordResult } from '../../lib/compare'
@@ -11,6 +11,23 @@ import { ExerciseFooter, ExerciseTitle, type ExerciseProps } from './shared'
 
 const MAX_ATTEMPTS = 2
 const MIC_OPEN_DELAY_MS = 150
+const MIC_PRIVACY_ACK_KEY = 'speakquest:mic-privacy-ack:v1'
+
+function hasMicPrivacyAck(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(MIC_PRIVACY_ACK_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function saveMicPrivacyAck(): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(MIC_PRIVACY_ACK_KEY, '1')
+  } catch {
+    /* ignore */
+  }
+}
 
 /** Modo Speaking (Pronúncia & Shadowing) com fallback jogável por digitação. */
 export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<SpeakingEx>) {
@@ -69,7 +86,7 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
         <div className="relative flex-1 rounded-2xl border-2 border-duo-gray px-4 py-3">
           <p className="flex flex-wrap gap-x-2 gap-y-1 text-2xl font-bold">
             {(words ?? exercise.text.split(' ').map((display) => ({ display, correct: true }))).map((w, i) => (
-              <motion.span
+              <m.span
                 key={`${i}-${w.display}-${attempts}`}
                 initial={words ? { y: -6, opacity: 0 } : false}
                 animate={{ y: 0, opacity: 1 }}
@@ -83,7 +100,7 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
                 }
               >
                 {w.display}
-              </motion.span>
+              </m.span>
             ))}
           </p>
           <p className="mt-1 text-sm font-semibold text-duo-gray-dark">{exercise.translation}</p>
@@ -92,7 +109,7 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
 
       <AnimatePresence mode="wait">
         {words && !locked && missed > 0 && (
-          <motion.div
+          <m.div
             key={attempts}
             role="status"
             aria-live="polite"
@@ -103,7 +120,7 @@ export function SpeakingExercise({ exercise, onAnswer, locked }: ExerciseProps<S
           >
             Quase! Repita as palavras em vermelho. ({attempts}/{MAX_ATTEMPTS})
             {heard && <span className="mt-1 block text-sm font-semibold opacity-80">Captado: “{heard}”</span>}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 
@@ -137,8 +154,19 @@ export function SpeechArea({
 }) {
   const [typingMode, setTypingMode] = useState(() => !speech.sttSupported)
   const [typedText, setTypedText] = useState('')
+  const [privacyAck, setPrivacyAck] = useState(() => hasMicPrivacyAck())
 
   const useTyping = !speech.sttSupported || typingMode
+
+  const acknowledgePrivacy = () => {
+    saveMicPrivacyAck()
+    setPrivacyAck(true)
+  }
+
+  const handleMicStart = () => {
+    if (!privacyAck) acknowledgePrivacy()
+    onStart()
+  }
 
   const switchToTyping = () => {
     sfx.tap()
@@ -213,7 +241,28 @@ export function SpeechArea({
           </div>
         ) : (
           <>
-            <MicButton isListening={speech.isListening} disabled={locked} onStart={onStart} onStop={speech.stopListening} />
+            {!privacyAck && !locked && (
+              <div
+                role="note"
+                className="flex max-w-lg items-start gap-2.5 rounded-2xl border-2 border-duo-blue/30 bg-duo-blue/5 px-3.5 py-2.5 text-left text-xs font-semibold text-duo-text"
+              >
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-duo-blue-dark" aria-hidden />
+                <div className="flex-1">
+                  <p>
+                    <strong>Privacidade de voz:</strong> ao ativar o microfone, o navegador envia o áudio ao serviço de
+                    reconhecimento de voz do sistema apenas para transcrição. O SpeakQuest não grava nem armazena seu áudio.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={acknowledgePrivacy}
+                    className="mt-1.5 font-extrabold text-duo-blue-dark hover:underline"
+                  >
+                    Entendi
+                  </button>
+                </div>
+              </div>
+            )}
+            <MicButton isListening={speech.isListening} disabled={locked} onStart={handleMicStart} onStop={speech.stopListening} />
             <div className="min-h-[1.75rem] text-center text-lg font-semibold text-duo-blue-dark" aria-live="polite">
               {speech.isListening && (speech.interim ? `“${speech.interim}”` : '…')}
             </div>

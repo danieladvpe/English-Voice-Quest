@@ -1,0 +1,178 @@
+import type { Unit } from '../../types'
+
+const unit10: Unit = {
+  id: 'u10',
+  number: 10,
+  title: 'Inglês Executivo, Jurídico & Apresentações Formais',
+  description: 'C1 · Conduza reuniões de conselho, analise cláusulas contratuais e apresente em alto nível.',
+  color: 'green',
+  lessons: [
+    {
+      id: 'u10-l1',
+      title: 'Executive Presentations',
+      description: 'Comunicação clara para liderança e conselho',
+      exercises: [
+        {
+          id: 'u10-l1-e1',
+          type: 'speaking',
+          text: 'Today I would like to walk you through our strategic roadmap for the upcoming quarter.',
+          translation: 'Hoje eu gostaria de apresentar nosso roteiro estratégico para o próximo trimestre.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u10-l1-e2',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Despite macroeconomic headwinds, our recurring revenue grew steadily.',
+          question: 'Qual foi o resultado apresentado?',
+          options: [
+            'A receita recorrente cresceu de forma consistente apesar do cenário macroeconômico adverso.',
+            'A receita caiu por causa da crise macroeconômica.',
+            'A empresa suspendeu as projeções financeiras do ano.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u10-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Let us turn our attention to the key performance indicators.',
+          translation: 'Vamos voltar nossa atenção para os principais indicadores de desempenho.',
+          wordBank: ['Let', 'us', 'turn', 'our', 'attention', 'to', 'the', 'key', 'performance', 'indicators'],
+        },
+        {
+          id: 'u10-l1-e4',
+          type: 'roleplay',
+          scene: 'Sessão de perguntas e respostas após sua apresentação para o conselho.',
+          character: { name: 'Helena', emoji: '👩🏽‍💼' },
+          question: 'How do you plan to mitigate the operational risks in the new market?',
+          questionTranslation: 'Como vocês planejam mitigar os riscos operacionais no novo mercado?',
+          suggestedResponses: [
+            { text: 'We are partnering with an established local distributor to reduce exposure.', translation: 'Estamos fechando parceria com um distribuidor local consolidado para reduzir a exposição.' },
+            { text: 'We will roll out the expansion in phases with strict financial milestones.', translation: 'Faremos a expansão em fases com metas financeiras rigorosas.' },
+          ],
+          keywords: ['partnering', 'distributor', 'exposure', 'phases', 'milestones', 'diversify', 'compliance', 'reduce'],
+        },
+        {
+          id: 'u10-l1-e5',
+          type: 'speaking',
+          text: 'In conclusion, the fundamentals of our business remain exceptionally strong.',
+          translation: 'Em conclusão, os fundamentos do nosso negócio permanecem excepcionalmente sólidos.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u10-l2',
+      title: 'Legal & Contractual English',
+      description: 'Termos contratuais, compliance e responsabilidade',
+      exercises: [
+        {
+          id: 'u10-l2-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Either party may terminate the agreement upon written notice.',
+          question: 'O que a cláusula estabelece?',
+          options: [
+            'Qualquer uma das partes pode rescindir o contrato mediante aviso prévio por escrito.',
+            'O contrato não pode ser rescindido sob nenhuma hipótese.',
+            'Apenas o contratante pode cancelar o acordo verbalmente.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u10-l2-e2',
+          type: 'speaking',
+          text: 'All confidential information disclosed under this agreement shall remain protected.',
+          translation: 'Todas as informações confidenciais divulgadas sob este contrato permanecerão protegidas.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u10-l2-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'This clause limits our liability in the event of a breach.',
+          translation: 'Esta cláusula limita nossa responsabilidade em caso de violação.',
+          wordBank: ['This', 'clause', 'limits', 'our', 'liability', 'in', 'the', 'event', 'of', 'a', 'breach'],
+        },
+        {
+          id: 'u10-l2-e4',
+          type: 'roleplay',
+          scene: 'Revisão de minuta contratual com o departamento jurídico da contraparte.',
+          character: { name: 'Counsel Grant', emoji: '👨🏻‍⚖️' },
+          question: 'Have you reviewed the intellectual property provisions in the draft?',
+          questionTranslation: 'Você revisou as disposições de propriedade intelectual na minuta?',
+          suggestedResponses: [
+            { text: 'Yes, but we need to clarify that pre-existing assets remain our sole property.', translation: 'Sim, mas precisamos esclarecer que ativos pré-existentes continuam sendo nossa propriedade exclusiva.' },
+            { text: 'We reviewed them and proposed a minor amendment regarding licensing rights.', translation: 'Nós as revisamos e propusemos um pequeno aditivo sobre direitos de licenciamento.' },
+          ],
+          keywords: ['clarify', 'property', 'assets', 'amendment', 'licensing', 'reviewed', 'clause', 'rights'],
+        },
+        {
+          id: 'u10-l2-e5',
+          type: 'speaking',
+          text: 'The agreement is subject to approval by our legal and compliance department.',
+          translation: 'O contrato está sujeito à aprovação do nosso departamento jurídico e de compliance.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u10-l3',
+      title: 'Stakeholder & Crisis Communication',
+      description: 'Transparência e liderança sob escrutínio',
+      exercises: [
+        {
+          id: 'u10-l3-e1',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Transparency is paramount when addressing public concerns.',
+          translation: 'A transparência é fundamental ao responder a preocupações públicas.',
+          wordBank: ['Transparency', 'is', 'paramount', 'when', 'addressing', 'public', 'concerns', 'optional'],
+        },
+        {
+          id: 'u10-l3-e2',
+          type: 'speaking',
+          text: 'We take full accountability and have already implemented corrective measures.',
+          translation: 'Assumimos total responsabilidade e já implementamos medidas corretivas.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u10-l3-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'We are conducting a thorough independent audit to ensure full compliance.',
+          question: 'Que medida a organização anunciou?',
+          options: [
+            'Uma auditoria independente minuciosa para garantir total conformidade.',
+            'O encerramento definitivo das operações internacionais.',
+            'A demissão de todos os auditores externos.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u10-l3-e4',
+          type: 'roleplay',
+          scene: 'Coletiva com acionistas após uma mudança regulatória no setor.',
+          character: { name: 'Logan', emoji: '🎙️' },
+          question: 'How will the new regulations impact our long-term profitability?',
+          questionTranslation: 'Como as novas regulamentações impactarão nossa lucratividade no longo prazo?',
+          suggestedResponses: [
+            { text: 'We anticipated this shift and already adapted our compliance framework.', translation: 'Antecipamos essa mudança e já adaptamos nossa estrutura de conformidade.' },
+            { text: 'In the short term there are adjustments, but our long-term outlook remains positive.', translation: 'No curto prazo há ajustes, mas nossa perspectiva de longo prazo continua positiva.' },
+          ],
+          keywords: ['anticipated', 'compliance', 'adapted', 'long-term', 'outlook', 'positive', 'adjustments', 'prepared'],
+        },
+        {
+          id: 'u10-l3-e5',
+          type: 'speaking',
+          text: 'Our priority is to safeguard the trust of our clients and partners.',
+          translation: 'Nossa prioridade é preservar a confiança de nossos clientes e parceiros.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+  ],
+}
+
+export default unit10

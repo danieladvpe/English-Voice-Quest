@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { Zap, Target, Clock, Flame } from 'lucide-react'
 import type { Lesson } from '../types'
 import { useGameStore } from '../store/useGameStore'
@@ -37,7 +37,7 @@ export function LessonComplete({ lesson, xp, accuracy, seconds, onContinue }: Pr
       {/* Confete */}
       <div className="pointer-events-none absolute left-1/2 top-1/2">
         {confetti.map((c) => (
-          <motion.span
+          <m.span
             key={c.id}
             className="absolute rounded-sm"
             style={{ width: c.size, height: c.size * 0.5, backgroundColor: c.color }}
@@ -48,22 +48,22 @@ export function LessonComplete({ lesson, xp, accuracy, seconds, onContinue }: Pr
         ))}
       </div>
 
-      <motion.div
+      <m.div
         initial={{ scale: 0, rotate: -20 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: 'spring', stiffness: 200, damping: 12 }}
         className="text-8xl"
       >
         🏆
-      </motion.div>
-      <motion.h1
+      </m.div>
+      <m.h1
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
         className="mt-6 text-3xl font-black text-duo-gold-dark"
       >
         Lição concluída!
-      </motion.h1>
+      </m.h1>
       <p className="mt-1 font-semibold text-duo-gray-dark">{lesson.title}</p>
 
       <div className="mt-8 grid w-full max-w-md grid-cols-3 gap-3">
@@ -78,14 +78,14 @@ export function LessonComplete({ lesson, xp, accuracy, seconds, onContinue }: Pr
         <StatCard delay={0.8} color="bg-duo-blue" label="Tempo" icon={<Clock className="h-5 w-5" />} value={time} />
       </div>
 
-      <motion.div
+      <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1 }}
         className="mt-6 flex items-center gap-2 rounded-2xl bg-duo-orange/10 px-4 py-2 font-extrabold text-duo-orange"
       >
         <Flame className="h-5 w-5 fill-duo-orange" /> Ofensiva de {streak} {streak === 1 ? 'dia' : 'dias'}! Vidas recarregadas ❤️
-      </motion.div>
+      </m.div>
 
       <div className="fixed inset-x-0 bottom-0 border-t-2 border-duo-gray bg-white pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-2xl justify-end px-4 py-5">
@@ -100,7 +100,7 @@ export function LessonComplete({ lesson, xp, accuracy, seconds, onContinue }: Pr
 
 function StatCard({ label, value, icon, color, delay }: { label: string; value: string; icon: ReactNode; color: string; delay: number }) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, type: 'spring' }}
@@ -111,6 +111,6 @@ function StatCard({ label, value, icon, color, delay }: { label: string; value: 
         {icon}
         {value}
       </div>
-    </motion.div>
+    </m.div>
   )
 }

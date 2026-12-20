@@ -5,9 +5,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 // ---------------------------------------------------------------------
 // Arquitetura por "providers": o app só conversa com as interfaces
 // TTSProvider / STTProvider. Hoje usamos a Web Speech API nativa
-// (gratuita). Para evoluir com TTS estático em CDN ou STT via proxy
-// autenticado no servidor, basta implementar as interfaces abaixo e
-// chamar `configureSpeechProviders`.
+// (100% gratuita, sem segredos no cliente).
+//
+// Diretriz de evolução segura e de baixo custo:
+//  - TTS do currículo estático: pré-gerar arquivos .opus/.mp3 em build
+//    e servir via CDN (custo recorrente próximo de zero, sem chamar API
+//    paga por replay e sem expor credenciais no cliente).
+//  - STT externo (opcional): enviar áudio para um BFF/proxy autenticado
+//    no servidor (ex.: Cloudflare Worker / Vercel Function) com rate
+//    limiting, limite de duração/tamanho e credenciais apenas em env
+//    vars do servidor — NUNCA embutir chaves de API no bundle cliente.
 // =====================================================================
 
 export interface SpeakOptions {
@@ -422,7 +429,7 @@ function createNativeSTT(): STTProvider {
 export const nativeSTT: STTProvider = createNativeSTT()
 
 // ---------------------------------------------------------------------
-// Registro de providers (ponto de extensão para áudios estáticos / proxy)
+// Registro de providers (TTS estático em CDN / STT via proxy autenticado)
 // ---------------------------------------------------------------------
 
 let activeTTS: TTSProvider = nativeTTS
@@ -430,6 +437,11 @@ let activeSTT: STTProvider = nativeSTT
 let activeTTSOwner: symbol | null = null
 let activeSTTOwner: symbol | null = null
 
+/**
+ * Registra providers customizados (sem credenciais no cliente):
+ *  - TTS: provider de áudios pré-gerados hospedados em CDN estática;
+ *  - STT: provider que chama um endpoint proxy/BFF autenticado com rate limit.
+ */
 export function configureSpeechProviders(p: { tts?: TTSProvider; stt?: STTProvider }) {
   if (p.tts) activeTTS = p.tts
   if (p.stt) activeSTT = p.stt

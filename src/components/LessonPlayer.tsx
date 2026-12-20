@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { X, Heart, CheckCircle2, XCircle, SkipForward, RotateCcw } from 'lucide-react'
 import type { Exercise, Lesson } from '../types'
 import { useGameActions, useGameSnapshot } from '../store/useGameStore'
@@ -181,14 +181,14 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
           <X className="h-7 w-7" strokeWidth={3} />
         </button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-duo-gray">
-          <motion.div
+          <m.div
             className={`relative h-full rounded-full ${isReview ? 'bg-duo-orange' : 'bg-duo-green'}`}
             initial={false}
             animate={{ width: `${Math.max(progress * 100, 2)}%` }}
             transition={{ type: 'spring', stiffness: 120, damping: 18 }}
           >
             <span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/30" />
-          </motion.div>
+          </m.div>
         </div>
         {isReview ? (
           <div className="flex items-center gap-1 rounded-xl bg-duo-orange/15 px-2.5 py-1 text-xs font-extrabold uppercase text-duo-orange">
@@ -196,17 +196,17 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
             SRS
           </div>
         ) : (
-          <motion.div key={hearts} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="flex items-center gap-1">
+          <m.div key={hearts} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="flex items-center gap-1">
             <Heart className="h-6 w-6 fill-duo-red text-duo-red" />
             <span className="text-lg font-extrabold text-duo-red">{hearts}</span>
-          </motion.div>
+          </m.div>
         )}
       </div>
 
       {/* Exercício atual */}
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-48 pt-8">
         <AnimatePresence mode="wait">
-          <motion.div
+          <m.div
             key={`${index}-${current.id}`}
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
@@ -229,7 +229,7 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
             {current.type === 'roleplay' && (
               <RoleplayExercise exercise={current} onAnswer={handleAnswer} locked={!!result} />
             )}
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       </main>
 
@@ -241,14 +241,14 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
       {/* Confirmação de saída */}
       <AnimatePresence>
         {confirmExit && (
-          <motion.div
+          <m.div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setConfirmExit(false)}
           >
-            <motion.div
+            <m.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="confirm-exit-title"
@@ -271,8 +271,8 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
               <button type="button" onClick={handleConfirmExit} className="mt-3 w-full py-3 font-extrabold uppercase text-duo-red">
                 {isReview ? 'Sair da revisão' : 'Sair da lição'}
               </button>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -293,7 +293,7 @@ function FeedbackSheet({ result, onContinue }: { result: AnswerResult; onContinu
   const Icon = ok ? CheckCircle2 : skipped ? SkipForward : XCircle
 
   return (
-    <motion.div
+    <m.div
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
@@ -304,9 +304,9 @@ function FeedbackSheet({ result, onContinue }: { result: AnswerResult; onContinu
     >
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:py-7">
         <div className={`flex items-start gap-3 ${styles.text}`}>
-          <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} className="hidden rounded-full bg-white p-2 sm:block">
+          <m.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} className="hidden rounded-full bg-white p-2 sm:block">
             <Icon className="h-10 w-10" />
-          </motion.div>
+          </m.div>
           <div>
             <p className="text-2xl font-extrabold">{title}</p>
             {!ok && result.correctAnswer && <p className="text-lg font-semibold">{result.correctAnswer}</p>}
@@ -318,6 +318,6 @@ function FeedbackSheet({ result, onContinue }: { result: AnswerResult; onContinu
           Continuar
         </button>
       </div>
-    </motion.div>
+    </m.div>
   )
 }

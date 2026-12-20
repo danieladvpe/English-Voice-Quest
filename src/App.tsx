@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { TopBar } from './components/TopBar'
 import { PathMap } from './components/PathMap'
-import { LessonPlayer } from './components/LessonPlayer'
-import { findExerciseById, findLesson } from './data/lessons'
+import { findLessonMeta, loadExercisesByIds, loadLesson } from './data/unitsMeta'
 import type { Lesson } from './types'
 import { getAllMistakes, getDueMistakes, isLessonUnlocked, useGameSnapshot } from './store/useGameStore'
 import { clearLessonCheckpoint, getActiveCheckpointLessonId } from './lib/lessonCheckpoint'
+
+const LessonPlayer = lazy(() => import('./components/LessonPlayer').then((m) => ({ default: m.LessonPlayer })))
 
 type View =
   | { screen: 'path' }
@@ -31,26 +32,18 @@ function readHistoryState(): HistoryRouteState | null {
   }
 }
 
-function isPlayableLesson(lessonId: string): boolean {
-  const found = findLesson(lessonId)
-  return !!(found && found.lesson.exercises.length > 0)
+function isPlayableLessonMeta(lessonId: string): boolean {
+  const found = findLessonMeta(lessonId)
+  return !!(found && found.lesson.exerciseCount > 0)
 }
 
-function buildReviewLesson(game: ReturnType<typeof useGameSnapshot>): Lesson | null {
-  const due = getDueMistakes(game)
-  const pool = due.length > 0 ? due : getAllMistakes(game)
-  const exercises = pool
-    .map((m) => findExerciseById(m.exerciseId)?.exercise)
-    .filter((ex): ex is Lesson['exercises'][number] => !!ex)
-    .slice(0, MAX_REVIEW_EXERCISES)
-
-  if (exercises.length === 0) return null
-  return {
-    id: 'srs-review',
-    title: 'Revisão de Erros',
-    description: 'Prática espaçada das frases que você errou anteriormente',
-    exercises,
-  }
+function LessonLoadingScreen() {
+  return (
+    <div className="flex min-h-full flex-col items-center justify-center gap-3 bg-white px-6 text-center" role="status" aria-live="polite">
+      <div className="h-12 w-12 animate-spin rounded-full border-4 border-duo-gray border-t-duo-green" />
+      <p className="text-sm font-extrabold uppercase tracking-wide text-duo-gray-dark">Carregando lição…</p>
+    </div>
+  )
 }
 
 export default function App() {
@@ -59,15 +52,19 @@ export default function App() {
 
   const [view, setView] = useState<View>(() => {
     const hist = readHistoryState()
-    if (hist?.screen === 'lesson' && hist.lessonId && isPlayableLesson(hist.lessonId)) {
+    if (hist?.screen === 'lesson' && hist.lessonId && isPlayableLessonMeta(hist.lessonId)) {
       return { screen: 'lesson', lessonId: hist.lessonId }
     }
     const checkpointLessonId = getActiveCheckpointLessonId(activeProfileId)
-    if (checkpointLessonId && isPlayableLesson(checkpointLessonId)) {
+    if (checkpointLessonId && isPlayableLessonMeta(checkpointLessonId)) {
       return { screen: 'lesson', lessonId: checkpointLessonId }
     }
     return { screen: 'path' }
   })
+
+  // Lição carregada dinamicamente via import() por unidade
+  const [loadedLesson, setLoadedLesson] = useState<Lesson | null>(null)
+  const [loadingReview, setLoadingReview] = useState(false)
 
   // Handler registrado pelo LessonPlayer para interceptar o botão Voltar (Android/PWA)
   const lessonBackHandlerRef = useRef<(() => boolean) | null>(null)
@@ -76,6 +73,27 @@ export default function App() {
   viewRef.current = view
   const gameRef = useRef(game)
   gameRef.current = game
+
+  // Carrega o chunk da unidade sob demanda quando view.screen === 'lesson'
+  useEffect(() => {
+    if (view.screen !== 'lesson') {
+      setLoadedLesson(null)
+      return
+    }
+    let cancelled = false
+    setLoadedLesson(null)
+    void loadLesson(view.lessonId).then((found) => {
+      if (cancelled) return
+      if (found && found.lesson.exercises.length > 0) {
+        setLoadedLesson(found.lesson)
+      } else {
+        setView({ screen: 'path' })
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [view])
 
   // Garante uma entrada base válida no histórico para o botão Voltar não fechar o PWA
   useEffect(() => {
@@ -105,7 +123,6 @@ export default function App() {
       if (currentView.screen === 'lesson' || currentView.screen === 'review') {
         const intercepted = lessonBackHandlerRef.current?.() ?? false
         if (intercepted) {
-          // Reinsere o estado da sessão no histórico para manter a interceptação ativa
           window.history.pushState(
             currentView.screen === 'lesson'
               ? ({ screen: 'lesson', lessonId: currentView.lessonId, hasBackEntry: true } satisfies HistoryRouteState)
@@ -126,7 +143,7 @@ export default function App() {
       if (
         nextState?.screen === 'lesson' &&
         typeof nextState.lessonId === 'string' &&
-        isPlayableLesson(nextState.lessonId) &&
+        isPlayableLessonMeta(nextState.lessonId) &&
         isLessonUnlocked(currentGame, nextState.lessonId)
       ) {
         setView({ screen: 'lesson', lessonId: nextState.lessonId })
@@ -144,17 +161,33 @@ export default function App() {
     setView({ screen: 'lesson', lessonId })
   }, [])
 
-  const startReview = useCallback(() => {
-    const reviewLesson = buildReviewLesson(gameRef.current)
-    if (!reviewLesson) return
-    const currentView = viewRef.current
-    if (currentView.screen === 'lesson') {
-      clearLessonCheckpoint(gameRef.current.activeProfile.id, currentView.lessonId)
-      window.history.replaceState({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState, '')
-    } else {
-      window.history.pushState({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState, '')
+  const startReview = useCallback(async () => {
+    const currentGame = gameRef.current
+    const due = getDueMistakes(currentGame)
+    const pool = (due.length > 0 ? due : getAllMistakes(currentGame)).slice(0, MAX_REVIEW_EXERCISES)
+    if (pool.length === 0) return
+
+    setLoadingReview(true)
+    try {
+      const exercises = await loadExercisesByIds(pool.map((m) => m.exerciseId))
+      if (exercises.length === 0) return
+      const reviewLesson: Lesson = {
+        id: 'srs-review',
+        title: 'Revisão de Erros',
+        description: 'Prática espaçada das frases que você errou anteriormente',
+        exercises,
+      }
+      const currentView = viewRef.current
+      if (currentView.screen === 'lesson') {
+        clearLessonCheckpoint(currentGame.activeProfile.id, currentView.lessonId)
+        window.history.replaceState({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState, '')
+      } else {
+        window.history.pushState({ screen: 'review', hasBackEntry: true } satisfies HistoryRouteState, '')
+      }
+      setView({ screen: 'review', reviewLesson, sessionKey: Date.now() })
+    } finally {
+      setLoadingReview(false)
     }
-    setView({ screen: 'review', reviewLesson, sessionKey: Date.now() })
   }, [])
 
   const exitSession = useCallback(() => {
@@ -176,40 +209,48 @@ export default function App() {
     lessonBackHandlerRef.current = handler
   }, [])
 
+  if (loadingReview) {
+    return <LessonLoadingScreen />
+  }
+
   if (view.screen === 'review') {
     return (
-      <LessonPlayer
-        key={`review-${activeProfileId}-${view.sessionKey}`}
-        profileId={activeProfileId}
-        lesson={view.reviewLesson}
-        mode="review"
-        onExit={exitSession}
-        registerBackHandler={registerBackHandler}
-      />
+      <Suspense fallback={<LessonLoadingScreen />}>
+        <LessonPlayer
+          key={`review-${activeProfileId}-${view.sessionKey}`}
+          profileId={activeProfileId}
+          lesson={view.reviewLesson}
+          mode="review"
+          onExit={exitSession}
+          registerBackHandler={registerBackHandler}
+        />
+      </Suspense>
     )
   }
 
   if (view.screen === 'lesson') {
-    const found = findLesson(view.lessonId)
-    if (found && found.lesson.exercises.length > 0) {
-      return (
+    if (!loadedLesson || loadedLesson.id !== view.lessonId) {
+      return <LessonLoadingScreen />
+    }
+    return (
+      <Suspense fallback={<LessonLoadingScreen />}>
         <LessonPlayer
           key={`${activeProfileId}-${view.lessonId}`}
           profileId={activeProfileId}
-          lesson={found.lesson}
+          lesson={loadedLesson}
           mode="lesson"
           onExit={exitSession}
-          onStartReview={startReview}
+          onStartReview={() => void startReview()}
           registerBackHandler={registerBackHandler}
         />
-      )
-    }
+      </Suspense>
+    )
   }
 
   return (
     <div className="min-h-full bg-white">
       <TopBar />
-      <PathMap onStartLesson={startLesson} onStartReview={startReview} />
+      <PathMap onStartLesson={startLesson} onStartReview={() => void startReview()} />
     </div>
   )
 }

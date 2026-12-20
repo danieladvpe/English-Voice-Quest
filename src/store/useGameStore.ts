@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { ALL_LESSONS } from '../data/lessons'
+import { ALL_LESSON_METAS } from '../data/unitsMeta'
 
 // =====================================================================
 // Store de gamificação persistido em localStorage com suporte a
@@ -547,9 +547,9 @@ export function isLessonCompleted(s: GameState, lessonId: string) {
 
 /** Uma lição é liberada quando a anterior (na ordem global) foi concluída. */
 export function isLessonUnlocked(s: GameState, lessonId: string) {
-  const idx = ALL_LESSONS.findIndex((l) => l.id === lessonId)
+  const idx = ALL_LESSON_METAS.findIndex((l) => l.id === lessonId)
   if (idx <= 0) return true
-  return isLessonCompleted(s, ALL_LESSONS[idx - 1].id)
+  return isLessonCompleted(s, ALL_LESSON_METAS[idx - 1].id)
 }
 
 export function didPracticeToday(s: GameState) {

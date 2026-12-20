@@ -1,0 +1,178 @@
+import type { Unit } from '../../types'
+
+const unit11: Unit = {
+  id: 'u11',
+  number: 11,
+  title: 'Nuances, Idiomatismos Complexos & Fala Rápida',
+  description: 'C2 · Capte sutilezas, ironia fina, inversões estilísticas e expressões avançadas.',
+  color: 'blue',
+  lessons: [
+    {
+      id: 'u11-l1',
+      title: 'Subtlety, Hedging & Diplomacy',
+      description: 'Dizendo muito nas entrelinhas',
+      exercises: [
+        {
+          id: 'u11-l1-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'With all due respect, that assumption seems somewhat optimistic.',
+          question: 'O que o falante realmente quer dizer?',
+          options: [
+            'Que considera a premissa irrealista, mas está discordando com extrema polidez.',
+            'Que concorda totalmente e está entusiasmado com a premissa.',
+            'Que não entendeu os cálculos apresentados.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u11-l1-e2',
+          type: 'speaking',
+          text: 'I would be inclined to exercise caution before jumping to conclusions.',
+          translation: 'Eu tenderia a ter cautela antes de tirar conclusões precipitadas.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u11-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'It is not entirely inconceivable that the market could rebound.',
+          translation: 'Não é totalmente inconcebível que o mercado possa se recuperar.',
+          wordBank: ['It', 'is', 'not', 'entirely', 'inconceivable', 'that', 'the', 'market', 'could', 'rebound'],
+        },
+        {
+          id: 'u11-l1-e4',
+          type: 'roleplay',
+          scene: 'Um diretor pede sua opinião sincera sobre uma proposta arriscada de um parceiro.',
+          character: { name: 'Evelyn', emoji: '👩🏼‍💼' },
+          question: 'Between you and me, do you think their proposal holds water?',
+          questionTranslation: 'Aqui entre nós, você acha que a proposta deles se sustenta?',
+          suggestedResponses: [
+            { text: 'To put it mildly, their projections leave a lot to be desired.', translation: 'Para dizer o mínimo, as projeções deles deixam muito a desejar.' },
+            { text: 'On the surface it looks promising, yet the underlying assumptions are shaky.', translation: 'Superficialmente parece promissora, mas as premissas subjacentes são frágeis.' },
+          ],
+          keywords: ['projections', 'desired', 'surface', 'promising', 'assumptions', 'shaky', 'mildly', 'skeptical'],
+        },
+        {
+          id: 'u11-l1-e5',
+          type: 'speaking',
+          text: 'There is a fine line between confidence and complacency.',
+          translation: 'Há uma linha tênue entre a confiança e a complacência.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u11-l2',
+      title: 'Advanced Idioms & Inversions',
+      description: 'Estruturas enfáticas de nível nativo culto',
+      exercises: [
+        {
+          id: 'u11-l2-e1',
+          type: 'speaking',
+          text: 'Seldom have I witnessed such a seamless execution of a complex project.',
+          translation: 'Raramente testemunhei uma execução tão impecável de um projeto complexo.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u11-l2-e2',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Little did we know that this decision would transform the industry.',
+          translation: 'Mal sabíamos nós que essa decisão transformaria a indústria.',
+          wordBank: ['Little', 'did', 'we', 'know', 'that', 'this', 'decision', 'would', 'transform', 'the', 'industry'],
+        },
+        {
+          id: 'u11-l2-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Not until the final audit came out did the board grasp the gravity of the situation.',
+          question: 'Quando o conselho compreendeu a gravidade da situação?',
+          options: [
+            'Somente quando a auditoria final foi divulgada.',
+            'Muito antes do início da auditoria.',
+            'O conselho nunca chegou a ler a auditoria.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u11-l2-e4',
+          type: 'roleplay',
+          scene: 'Conversa pós-evento sobre uma negociação que quase fracassou.',
+          character: { name: 'Sterling', emoji: '🧔🏻‍♂️' },
+          question: 'How on earth did you manage to salvage that deal at the eleventh hour?',
+          questionTranslation: 'Como diabos você conseguiu salvar aquele acordo aos quarenta e cinco do segundo tempo?',
+          suggestedResponses: [
+            { text: 'Had we not offered a performance guarantee, they would have walked away.', translation: 'Se não tivéssemos oferecido uma garantia de desempenho, eles teriam desistido.' },
+            { text: 'It was touch and go, but addressing their core objection turned the tide.', translation: 'Foi por um triz, mas responder à principal objeção deles virou o jogo.' },
+          ],
+          keywords: ['had we not', 'guarantee', 'walked away', 'touch and go', 'turned the tide', 'objection', 'compromise'],
+        },
+        {
+          id: 'u11-l2-e5',
+          type: 'speaking',
+          text: 'Under no circumstances should quality be sacrificed for the sake of speed.',
+          translation: 'Sob nenhuma circunstância a qualidade deve ser sacrificada em nome da velocidade.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u11-l3',
+      title: 'Fast Native Speech & Collocations',
+      description: 'Colocações avançadas e ritmo natural acelerado',
+      exercises: [
+        {
+          id: 'u11-l3-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Let us not beat around the bush; we need to address the elephant in the room.',
+          question: 'O que o falante está propondo?',
+          options: [
+            'Parar de rodeios e enfrentar diretamente o problema óbvio que todos estão evitando.',
+            'Adiar os assuntos polêmicos para não causar desconforto.',
+            'Recomeçar a reunião desde a introdução.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u11-l3-e2',
+          type: 'speaking',
+          text: 'We cannot afford to rest on our laurels in such a cutthroat market.',
+          translation: 'Não podemos nos dar ao luxo de dormir sobre os louros em um mercado tão acirrado.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u11-l3-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'That remark really hit the nail on the head.',
+          translation: 'Aquele comentário acertou em cheio na mosca.',
+          wordBank: ['That', 'remark', 'really', 'hit', 'the', 'nail', 'on', 'the', 'head', 'hand'],
+        },
+        {
+          id: 'u11-l3-e4',
+          type: 'roleplay',
+          scene: 'Bate-papo rápido no corredor com uma executiva sênior.',
+          character: { name: 'Miranda', emoji: '👩🏻‍🦳' },
+          question: 'We are pressed for time—can you give me the gist of the report?',
+          questionTranslation: 'Estamos sem tempo — pode me dar a essência do relatório?',
+          suggestedResponses: [
+            { text: 'In a nutshell, customer retention is up and acquisition costs are down.', translation: 'Em resumo, a retenção de clientes subiu e o custo de aquisição caiu.' },
+            { text: 'The bottom line is that the new pricing model exceeded expectations.', translation: 'O resultado final é que o novo modelo de preços superou as expectativas.' },
+          ],
+          keywords: ['in a nutshell', 'retention', 'bottom line', 'exceeded', 'expectations', 'summary', 'basically'],
+        },
+        {
+          id: 'u11-l3-e5',
+          type: 'speaking',
+          text: 'When all is said and done, consistency is what sets great leaders apart.',
+          translation: 'No fim das contas, a consistência é o que diferencia os grandes líderes.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+  ],
+}
+
+export default unit11

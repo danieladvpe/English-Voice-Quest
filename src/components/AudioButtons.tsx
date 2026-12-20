@@ -1,5 +1,5 @@
 import { Volume2, Turtle, Zap } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 
 interface Props {
   isSpeaking: boolean
@@ -15,7 +15,7 @@ export function AudioButtons({ isSpeaking, onPlay, size = 'lg' }: Props) {
 
   return (
     <div className="flex items-end gap-3">
-      <motion.button
+      <m.button
         type="button"
         aria-label="Ouvir em velocidade normal (1.0x)"
         title="Velocidade normal (1.0x)"
@@ -26,8 +26,8 @@ export function AudioButtons({ isSpeaking, onPlay, size = 'lg' }: Props) {
         className={`btn-blue flex items-center justify-center ${big ? 'h-20 w-20 rounded-3xl' : 'h-12 w-12 rounded-2xl'}`}
       >
         <Volume2 className={big ? 'h-10 w-10' : 'h-6 w-6'} strokeWidth={2.5} />
-      </motion.button>
-      <motion.button
+      </m.button>
+      <m.button
         type="button"
         aria-label="Ouvir devagar (0.7x)"
         title="Devagar (0.7x)"
@@ -37,8 +37,8 @@ export function AudioButtons({ isSpeaking, onPlay, size = 'lg' }: Props) {
       >
         <Turtle className={big ? 'h-6 w-6' : 'h-4 w-4'} strokeWidth={2.5} />
         <span className={label}>0.7x</span>
-      </motion.button>
-      <motion.button
+      </m.button>
+      <m.button
         type="button"
         aria-label="Ouvir em ritmo nativo rápido (1.25x)"
         title="Nativo Rápido (1.25x)"
@@ -48,7 +48,7 @@ export function AudioButtons({ isSpeaking, onPlay, size = 'lg' }: Props) {
       >
         <Zap className={big ? 'h-5 w-5' : 'h-3.5 w-3.5'} strokeWidth={2.5} />
         <span className={label}>1.25x</span>
-      </motion.button>
+      </m.button>
     </div>
   )
 }

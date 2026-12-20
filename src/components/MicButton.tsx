@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { Mic } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 
 interface Props {
   isListening: boolean
@@ -81,7 +81,7 @@ export function MicButton({ isListening, disabled, onStart, onStop }: Props) {
           {isListening && (
             <>
               {[0, 0.5].map((delay) => (
-                <motion.span
+                <m.span
                   key={delay}
                   className="absolute inset-0 rounded-full bg-duo-blue/40"
                   initial={{ scale: 1, opacity: 0.6 }}
@@ -93,7 +93,7 @@ export function MicButton({ isListening, disabled, onStart, onStop }: Props) {
             </>
           )}
         </AnimatePresence>
-        <motion.button
+        <m.button
           type="button"
           aria-label={isListening ? 'Parar gravação' : 'Falar'}
           aria-pressed={isListening}
@@ -109,7 +109,7 @@ export function MicButton({ isListening, disabled, onStart, onStop }: Props) {
           }`}
         >
           <Mic className="h-11 w-11" strokeWidth={2.5} />
-        </motion.button>
+        </m.button>
       </div>
       <p className="text-sm font-bold text-duo-gray-dark">
         {isListening ? 'Ouvindo… toque para enviar' : 'Toque ou segure para falar'}

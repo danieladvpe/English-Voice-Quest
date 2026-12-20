@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { Lock, Check, Star, Crown, BookOpen, Headphones, Mic, MessageCircle, RotateCcw, Heart } from 'lucide-react'
-import type { Lesson, Unit } from '../types'
-import { UNITS } from '../data/lessons'
+import { UNITS_META, type LessonMeta, type UnitMeta } from '../data/unitsMeta'
 import {
   getAllMistakes,
   getDueMistakes,
@@ -17,7 +16,7 @@ import { sfx } from '../lib/sounds'
 
 type NodeState = 'locked' | 'available' | 'completed'
 
-const UNIT_THEME: Record<Unit['color'], { bg: string; shadow: string; node: string; nodeShadow: string; text: string }> = {
+const UNIT_THEME: Record<UnitMeta['color'], { bg: string; shadow: string; node: string; nodeShadow: string; text: string }> = {
   green: {
     bg: 'bg-duo-green',
     shadow: 'shadow-[0_4px_0_var(--color-duo-green-dark)]',
@@ -59,7 +58,7 @@ export function PathMap({ onStartLesson, onStartReview }: Props) {
   const nextScheduled = allMistakes[0]
 
   // Próxima lição a fazer (balão "COMEÇAR")
-  const nextLessonId = UNITS.flatMap((u) => (u.comingSoon ? [] : u.lessons)).find(
+  const nextLessonId = UNITS_META.flatMap((u) => (u.comingSoon ? [] : u.lessons)).find(
     (l) => isLessonUnlocked(game, l.id) && !isLessonCompleted(game, l.id),
   )?.id
 
@@ -112,7 +111,7 @@ export function PathMap({ onStartLesson, onStartReview }: Props) {
           </button>
         </section>
       )}
-      {UNITS.map((unit) => {
+      {UNITS_META.map((unit) => {
         const theme = UNIT_THEME[unit.color]
         const unitDone = unit.lessons.every((l) => isLessonCompleted(game, l.id))
         return (
@@ -167,8 +166,8 @@ export function PathMap({ onStartLesson, onStartReview }: Props) {
 }
 
 interface NodeProps {
-  lesson: Lesson
-  unit: Unit
+  lesson: LessonMeta
+  unit: UnitMeta
   state: NodeState
   offset: number
   isNext: boolean
@@ -184,31 +183,30 @@ function PathNode({ lesson, unit, state, offset, isNext, isOpen, onToggle, onSta
   const nodeShadow =
     state === 'completed' ? '0 8px 0 var(--color-duo-gold-dark)' : state === 'available' ? theme.nodeShadow : '0 8px 0 #c8c8c8'
 
-  const counts: Partial<Record<string, number>> = {}
-  for (const e of lesson.exercises) counts[e.type] = (counts[e.type] ?? 0) + 1
+  const { counts } = lesson
 
   return (
     <div className="relative" style={{ transform: `translateX(${offset}px)` }} onClick={(e) => e.stopPropagation()}>
       {isNext && !isOpen && (
-        <motion.div
+        <m.div
           animate={{ y: [0, -6, 0] }}
           transition={{ repeat: Infinity, duration: 1.4 }}
           className={`absolute -top-14 left-1/2 z-10 -ml-[3.25rem] w-[6.5rem] rounded-xl border-2 border-duo-gray bg-white px-3 py-2 text-center text-sm font-extrabold uppercase ${theme.text}`}
         >
           Começar
           <span className="absolute -bottom-2 left-1/2 -ml-1.5 h-3 w-3 rotate-45 border-b-2 border-r-2 border-duo-gray bg-white" />
-        </motion.div>
+        </m.div>
       )}
 
       {isNext && (
-        <motion.span
+        <m.span
           className="absolute -inset-2 rounded-[50%] border-4 border-duo-gray"
           animate={{ scale: [1, 1.08, 1] }}
           transition={{ repeat: Infinity, duration: 1.6 }}
         />
       )}
 
-      <motion.button
+      <m.button
         type="button"
         aria-label={`${lesson.title} (${state === 'locked' ? 'bloqueada' : state === 'completed' ? 'concluída' : 'disponível'})`}
         onClick={() => {
@@ -223,11 +221,11 @@ function PathNode({ lesson, unit, state, offset, isNext, isOpen, onToggle, onSta
           className={`h-8 w-8 ${state === 'locked' ? 'text-duo-gray-dark' : 'text-white'} ${state === 'available' ? 'fill-white' : ''}`}
           strokeWidth={3}
         />
-      </motion.button>
+      </m.button>
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: -8, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.95 }}
@@ -274,7 +272,7 @@ function PathNode({ lesson, unit, state, offset, isNext, isOpen, onToggle, onSta
                 </button>
               </>
             )}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { m, AnimatePresence } from 'framer-motion'
 import { Volume2, Lightbulb } from 'lucide-react'
 import type { RoleplayExercise as RoleplayEx } from '../../types'
 import { useSpeech } from '../../hooks/useSpeech'
@@ -73,14 +73,14 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
 
       {/* Bolha do personagem */}
       <div className="flex items-start gap-3">
-        <motion.div
+        <m.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-duo-purple/20 text-4xl"
           aria-label={exercise.character.name}
         >
           {exercise.character.emoji}
-        </motion.div>
+        </m.div>
         <div className="flex-1">
           <p className="mb-1 text-xs font-extrabold uppercase text-duo-gray-dark">{exercise.character.name}</p>
           <div className="relative rounded-2xl rounded-tl-sm border-2 border-duo-gray px-4 py-3">
@@ -97,14 +97,14 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
             </div>
             <AnimatePresence>
               {showTranslation && (
-                <motion.p
+                <m.p
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   className="mt-2 text-sm font-semibold text-duo-gray-dark"
                 >
                   {exercise.questionTranslation}
-                </motion.p>
+                </m.p>
               )}
             </AnimatePresence>
           </div>
@@ -114,7 +114,7 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
       {/* Bolha do usuário */}
       <AnimatePresence>
         {userReply && (
-          <motion.div
+          <m.div
             key={attempts}
             role="status"
             aria-live="polite"
@@ -134,7 +134,7 @@ export function RoleplayExercise({ exercise, onAnswer, locked }: ExerciseProps<R
                 </span>
               )}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
 

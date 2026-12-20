@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_LESSONS, UNITS, findExerciseById } from '../lessons'
+import { ALL_LESSON_METAS, UNITS_META, loadExercisesByIds, loadLesson } from '../unitsMeta'
 import { compareSpeech, evaluateRoleplay, tokenize } from '../../lib/compare'
 
 describe('Integridade do currículo completo (lessons.ts)', () => {
@@ -87,5 +88,19 @@ describe('Integridade do currículo completo (lessons.ts)', () => {
         expect(ev.ok, `Sugestão "${suggestion.text}" deveria passar em ${exercise.id}`).toBe(true)
       }
     }
+  })
+
+  it('mantém unitsMeta e loaders dinâmicos 100% sincronizados com as 12 unidades', async () => {
+    expect(UNITS_META.length).toBe(UNITS.length)
+    expect(ALL_LESSON_METAS.length).toBe(ALL_LESSONS.length)
+
+    const loadedFirst = await loadLesson('u1-l1')
+    expect(loadedFirst?.lesson.exercises.length).toBe(5)
+
+    const loadedLast = await loadLesson('u12-l3')
+    expect(loadedLast?.lesson.exercises.length).toBe(5)
+
+    const srsBatch = await loadExercisesByIds(['u1-l1-e2', 'u12-l3-e5'])
+    expect(srsBatch.map((e) => e.id)).toEqual(['u1-l1-e2', 'u12-l3-e5'])
   })
 })

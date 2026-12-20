@@ -1,0 +1,172 @@
+import type { Unit } from '../../types'
+
+const unit1: Unit = {
+  id: 'u1',
+  number: 1,
+  title: 'Sobrevivência & Cumprimentos',
+  description: 'A1 · Cumprimente, apresente-se e sobreviva às primeiras conversas.',
+  color: 'green',
+  lessons: [
+    {
+      id: 'u1-l1',
+      title: 'Hello & Goodbye',
+      description: 'Cumprimentos e apresentações',
+      exercises: [
+        {
+          id: 'u1-l1-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Hello, how are you?',
+          question: 'O que você ouviu?',
+          options: ['Olá, como você está?', 'Olá, quem é você?', 'Tchau, até mais tarde!'],
+          correctIndex: 0,
+        },
+        {
+          id: 'u1-l1-e2',
+          type: 'speaking',
+          text: 'Nice to meet you.',
+          translation: 'Prazer em conhecer você.',
+        },
+        {
+          id: 'u1-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'My name is Anna.',
+          translation: 'Meu nome é Anna.',
+          wordBank: ['My', 'name', 'is', 'Anna', 'your', 'from'],
+        },
+        {
+          id: 'u1-l1-e4',
+          type: 'roleplay',
+          scene: 'Primeiro dia em um curso. Uma colega se apresenta.',
+          character: { name: 'Emma', emoji: '👩🏼' },
+          question: "Hi! I'm Emma. What's your name?",
+          questionTranslation: 'Oi! Eu sou a Emma. Qual é o seu nome?',
+          suggestedResponses: [
+            { text: 'My name is Daniel.', translation: 'Meu nome é Daniel.' },
+            { text: "I'm Daniel, nice to meet you.", translation: 'Sou o Daniel, prazer.' },
+          ],
+          keywords: ['name', "i'm", 'i am', 'nice to meet'],
+        },
+        {
+          id: 'u1-l1-e5',
+          type: 'speaking',
+          text: 'Good morning! See you later.',
+          translation: 'Bom dia! Até mais tarde.',
+        },
+      ],
+    },
+    {
+      id: 'u1-l2',
+      title: 'Polite Phrases',
+      description: 'Por favor, obrigado e pedir ajuda',
+      exercises: [
+        {
+          id: 'u1-l2-e1',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Thank you very much.',
+          translation: 'Muito obrigado.',
+          wordBank: ['Thank', 'you', 'very', 'much', 'please', 'sorry'],
+        },
+        {
+          id: 'u1-l2-e2',
+          type: 'speaking',
+          text: 'Excuse me, can you help me?',
+          translation: 'Com licença, você pode me ajudar?',
+        },
+        {
+          id: 'u1-l2-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: "I'm sorry, I don't understand.",
+          question: 'Qual é o sentido da frase?',
+          options: [
+            'A pessoa entendeu tudo perfeitamente.',
+            'A pessoa pede desculpas porque não entendeu.',
+            'A pessoa está pedindo a conta.',
+          ],
+          correctIndex: 1,
+        },
+        {
+          id: 'u1-l2-e4',
+          type: 'roleplay',
+          scene: 'Um turista pede informação na rua.',
+          character: { name: 'Mike', emoji: '🧔🏻' },
+          question: 'Excuse me, do you speak English?',
+          questionTranslation: 'Com licença, você fala inglês?',
+          suggestedResponses: [
+            { text: 'Yes, a little.', translation: 'Sim, um pouco.' },
+            { text: 'Yes, I speak English.', translation: 'Sim, eu falo inglês.' },
+          ],
+          keywords: ['yes', 'little', 'speak', 'sure', 'of course'],
+        },
+        {
+          id: 'u1-l2-e5',
+          type: 'speaking',
+          text: 'Could you speak more slowly, please?',
+          translation: 'Você poderia falar mais devagar, por favor?',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u1-l3',
+      title: 'Small Talk',
+      description: 'De onde você é e o que faz',
+      exercises: [
+        {
+          id: 'u1-l3-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Where are you from?',
+          question: 'O que a pessoa perguntou?',
+          options: ['Onde você mora?', 'De onde você é?', 'Para onde você vai?'],
+          correctIndex: 1,
+        },
+        {
+          id: 'u1-l3-e2',
+          type: 'roleplay',
+          scene: 'Conversa rápida em um evento internacional.',
+          character: { name: 'Lucas', emoji: '👨🏽' },
+          question: 'So, where are you from?',
+          questionTranslation: 'Então, de onde você é?',
+          suggestedResponses: [
+            { text: "I'm from Brazil.", translation: 'Eu sou do Brasil.' },
+            { text: 'I come from Brazil.', translation: 'Eu venho do Brasil.' },
+          ],
+          keywords: ['from', 'brazil', 'come'],
+        },
+        {
+          id: 'u1-l3-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'I live in a big city.',
+          translation: 'Eu moro em uma cidade grande.',
+          wordBank: ['I', 'live', 'in', 'a', 'big', 'city', 'small', 'love'],
+        },
+        {
+          id: 'u1-l3-e4',
+          type: 'speaking',
+          text: 'What do you do for a living?',
+          translation: 'Com o que você trabalha?',
+        },
+        {
+          id: 'u1-l3-e5',
+          type: 'roleplay',
+          scene: 'Segunda-feira no escritório.',
+          character: { name: 'Sarah', emoji: '👩🏾' },
+          question: 'Hey! How was your weekend?',
+          questionTranslation: 'Ei! Como foi seu fim de semana?',
+          suggestedResponses: [
+            { text: 'It was great, thanks!', translation: 'Foi ótimo, obrigado!' },
+            { text: 'It was relaxing. And yours?', translation: 'Foi tranquilo. E o seu?' },
+          ],
+          keywords: ['great', 'good', 'relax', 'fine', 'nice', 'fun', 'it was', 'awesome', 'thanks'],
+        },
+      ],
+    },
+  ],
+}
+
+export default unit1

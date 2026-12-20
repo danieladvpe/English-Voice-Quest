@@ -1,0 +1,178 @@
+import type { Unit } from '../../types'
+
+const unit12: Unit = {
+  id: 'u12',
+  number: 12,
+  title: 'Maestria — Simulações de Alta Complexidade',
+  description: 'C2 · Domínio pleno em pitches globais, entrevistas executivas e discursos de liderança.',
+  color: 'purple',
+  lessons: [
+    {
+      id: 'u12-l1',
+      title: 'Global Pitch & Venture Capital',
+      description: 'Defendendo visão, tração e valuation',
+      exercises: [
+        {
+          id: 'u12-l1-e1',
+          type: 'speaking',
+          text: 'Our proprietary technology solves a pervasive problem across emerging markets.',
+          translation: 'Nossa tecnologia proprietária resolve um problema generalizado em mercados emergentes.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u12-l1-e2',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'What differentiates our business model is its high operating leverage and network effects.',
+          question: 'Quais são os diferenciais do modelo de negócios citado?',
+          options: [
+            'Alta alavancagem operacional e efeitos de rede.',
+            'Baixo investimento em tecnologia e foco apenas local.',
+            'Dependência exclusiva de subsídios governamentais.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u12-l1-e3',
+          type: 'roleplay',
+          scene: 'Reunião decisiva com sócios de um fundo de Venture Capital em São Francisco.',
+          character: { name: 'Alistair', emoji: '👨🏼‍💼' },
+          question: 'What prevents an incumbent tech giant from replicating your solution overnight?',
+          questionTranslation: 'O que impede uma gigante de tecnologia já estabelecida de replicar sua solução da noite para o dia?',
+          suggestedResponses: [
+            { text: 'Our defensibility lies in our exclusive dataset and deep workflow integration.', translation: 'Nossa defensabilidade está em nossa base de dados exclusiva e profunda integração ao fluxo de trabalho.' },
+            { text: 'High switching costs and regulatory approvals create a formidable moat.', translation: 'Altos custos de mudança e aprovações regulatórias criam um fosso competitivo formidável.' },
+          ],
+          keywords: ['defensibility', 'dataset', 'integration', 'switching costs', 'moat', 'proprietary', 'barrier'],
+        },
+        {
+          id: 'u12-l1-e4',
+          type: 'listening',
+          mode: 'build',
+          audio: 'We have achieved product-market fit with remarkable capital efficiency.',
+          translation: 'Alcançamos o ajuste produto-mercado com notável eficiência de capital.',
+          wordBank: ['We', 'have', 'achieved', 'product-market', 'fit', 'with', 'remarkable', 'capital', 'efficiency'],
+        },
+        {
+          id: 'u12-l1-e5',
+          type: 'speaking',
+          text: 'This funding round will enable us to scale our international operations.',
+          translation: 'Esta rodada de investimento nos permitirá escalar nossas operações internacionais.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u12-l2',
+      title: 'C-Level Executive Interview',
+      description: 'Articulando liderança, cultura e tomada de decisão',
+      exercises: [
+        {
+          id: 'u12-l2-e1',
+          type: 'roleplay',
+          scene: 'Entrevista final para uma posição de liderança global.',
+          character: { name: 'Nadia', emoji: '👩🏽‍💼' },
+          question: 'How would you describe your leadership philosophy during periods of rapid transformation?',
+          questionTranslation: 'Como você descreveria sua filosofia de liderança durante períodos de rápida transformação?',
+          suggestedResponses: [
+            { text: 'I set a clear strategic direction while empowering teams with autonomy and accountability.', translation: 'Defino uma direção estratégica clara enquanto capacito as equipes com autonomia e responsabilidade.' },
+            { text: 'I foster psychological safety so people can innovate without fear of failure.', translation: 'Promovo segurança psicológica para que as pessoas possam inovar sem medo de errar.' },
+          ],
+          keywords: ['strategic', 'empowering', 'autonomy', 'accountability', 'psychological safety', 'innovate', 'clarity', 'trust'],
+        },
+        {
+          id: 'u12-l2-e2',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Culture eats strategy for breakfast when incentives are misaligned.',
+          translation: 'A cultura engole a estratégia no café da manhã quando os incentivos estão desalinhados.',
+          wordBank: ['Culture', 'eats', 'strategy', 'for', 'breakfast', 'when', 'incentives', 'are', 'misaligned'],
+        },
+        {
+          id: 'u12-l2-e3',
+          type: 'speaking',
+          text: 'I thrive in ambiguous environments where strategic clarity has to be built from scratch.',
+          translation: 'Eu prospero em ambientes ambíguos onde a clareza estratégica precisa ser construída do zero.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u12-l2-e4',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'The hardest part of executive leadership is deciding what not to pursue.',
+          question: 'Qual é a reflexão sobre liderança executiva?',
+          options: [
+            'A parte mais difícil é decidir o que não priorizar ou perseguir.',
+            'Líderes executivos devem aprovar todas as ideias simultaneamente.',
+            'A tomada de decisão fica mais simples conforme a empresa cresce.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u12-l2-e5',
+          type: 'speaking',
+          text: 'Sustainable growth requires balancing short-term execution with long-term vision.',
+          translation: 'O crescimento sustentável exige equilibrar a execução de curto prazo com a visão de longo prazo.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u12-l3',
+      title: 'Keynote & Thought Leadership',
+      description: 'Inspirando audiências globais com eloquência',
+      exercises: [
+        {
+          id: 'u12-l3-e1',
+          type: 'speaking',
+          text: 'We stand at the crossroads of a profound technological transformation.',
+          translation: 'Estamos na encruzilhada de uma profunda transformação tecnológica.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u12-l3-e2',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Language is not merely a tool for communication; it is a bridge across cultures.',
+          question: 'Qual é a metáfora central do discurso?',
+          options: [
+            'O idioma não é apenas uma ferramenta de comunicação, mas uma ponte entre culturas.',
+            'A tecnologia substituirá completamente o aprendizado de idiomas.',
+            'A comunicação formal é irrelevante no mundo moderno.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u12-l3-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Fluency is built through deliberate practice and relentless curiosity.',
+          translation: 'A fluência é construída por meio de prática deliberada e curiosidade incansável.',
+          wordBank: ['Fluency', 'is', 'built', 'through', 'deliberate', 'practice', 'and', 'relentless', 'curiosity'],
+        },
+        {
+          id: 'u12-l3-e4',
+          type: 'roleplay',
+          scene: 'Encerramento de uma palestra internacional onde a plateia pede um conselho final.',
+          character: { name: 'Host Maya', emoji: '🎤' },
+          question: 'If you could leave our audience with one core message today, what would it be?',
+          questionTranslation: 'Se você pudesse deixar nossa plateia com uma mensagem central hoje, qual seria?',
+          suggestedResponses: [
+            { text: 'Embrace discomfort, because every meaningful breakthrough happens outside your comfort zone.', translation: 'Abrace o desconforto, porque todo avanço significativo acontece fora da sua zona de conforto.' },
+            { text: 'Never stop learning, and use your voice to make a lasting impact.', translation: 'Nunca pare de aprender e use sua voz para causar um impacto duradouro.' },
+          ],
+          keywords: ['embrace', 'discomfort', 'breakthrough', 'comfort zone', 'learning', 'voice', 'impact', 'courage'],
+        },
+        {
+          id: 'u12-l3-e5',
+          type: 'speaking',
+          text: 'Your voice has the power to open doors anywhere in the world.',
+          translation: 'Sua voz tem o poder de abrir portas em qualquer lugar do mundo.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+  ],
+}
+
+export default unit12

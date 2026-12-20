@@ -2,8 +2,13 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';"
+    />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,10 +19,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#58cc02" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="description" content="SpeakQuest: treino diário de Listening e Speaking em inglês para toda a família." />
+    <meta
+      name="description"
+      content="SpeakQuest: treino diário gamificado de Listening, Speaking e Roleplay em inglês para toda a família (12 unidades, A1 a C2)."
+    />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="SpeakQuest" />
-    <title>SpeakQuest</title>
+
+    <!-- Open Graph / WhatsApp / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="SpeakQuest" />
+    <meta property="og:title" content="SpeakQuest — Inglês em Família" />
+    <meta
+      property="og:description"
+      content="Treino diário gamificado de Listening, Speaking e Roleplay em inglês. 12 unidades (A1–C2), perfis familiares e App Android grátis."
+    />
+    <meta property="og:url" content="https://danieladvpe.github.io/English-Voice-Quest/" />
+    <meta property="og:image" content="https://danieladvpe.github.io/English-Voice-Quest/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SpeakQuest — Inglês em Família (App Android)" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SpeakQuest — Inglês em Família" />
+    <meta
+      name="twitter:description"
+      content="Treino diário de Listening, Speaking e Roleplay em inglês para toda a família."
+    />
+    <meta name="twitter:image" content="https://danieladvpe.github.io/English-Voice-Quest/og-image.png" />
+
+    <title>SpeakQuest — Inglês em Família</title>
   </head>
   <body>
     <div id="root"></div>

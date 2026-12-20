@@ -1,0 +1,168 @@
+import type { Unit } from '../../types'
+
+const unit2: Unit = {
+  id: 'u2',
+  number: 2,
+  title: 'Cafeteria & Restaurante',
+  description: 'A1 · Peça um café, faça pedidos e pague a conta.',
+  color: 'blue',
+  lessons: [
+    {
+      id: 'u2-l1',
+      title: 'Ordering Coffee',
+      description: 'Pedindo no balcão da cafeteria',
+      exercises: [
+        {
+          id: 'u2-l1-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Can I get a large coffee, please?',
+          question: 'O que o cliente pediu?',
+          options: ['Um café grande, por favor.', 'Um chá pequeno, por favor.', 'Um copo de água grande.'],
+          correctIndex: 0,
+        },
+        {
+          id: 'u2-l1-e2',
+          type: 'speaking',
+          text: "I'd like a cappuccino to go.",
+          translation: 'Eu queria um cappuccino para viagem.',
+        },
+        {
+          id: 'u2-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'For here or to go?',
+          translation: 'Para comer aqui ou para viagem?',
+          wordBank: ['For', 'here', 'or', 'to', 'go', 'stay', 'with'],
+        },
+        {
+          id: 'u2-l1-e4',
+          type: 'roleplay',
+          scene: 'Você chega ao balcão de uma cafeteria em Nova York.',
+          character: { name: 'Jake', emoji: '🧑🏻‍🍳' },
+          question: 'Hi there! What can I get for you?',
+          questionTranslation: 'Oi! O que vai querer?',
+          suggestedResponses: [
+            { text: 'Can I get a latte, please?', translation: 'Pode me ver um latte, por favor?' },
+            { text: "I'd like a black coffee, please.", translation: 'Eu queria um café preto, por favor.' },
+          ],
+          keywords: ['coffee', 'latte', 'tea', 'cappuccino', 'espresso', 'please', "i'd like", 'can i get', 'can i have'],
+        },
+        {
+          id: 'u2-l1-e5',
+          type: 'speaking',
+          text: 'Could I have some milk on the side?',
+          translation: 'Pode me dar um pouco de leite à parte?',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u2-l2',
+      title: 'At the Table',
+      description: 'Cardápio, pedidos e restrições',
+      exercises: [
+        {
+          id: 'u2-l2-e1',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Can we see the menu, please?',
+          translation: 'Podemos ver o cardápio, por favor?',
+          wordBank: ['Can', 'we', 'see', 'the', 'menu', 'please', 'drink', 'you'],
+        },
+        {
+          id: 'u2-l2-e2',
+          type: 'roleplay',
+          scene: 'Restaurante. A garçonete volta à mesa com o bloquinho.',
+          character: { name: 'Olivia', emoji: '👩🏼' },
+          question: 'Are you ready to order?',
+          questionTranslation: 'Vocês já podem fazer o pedido?',
+          suggestedResponses: [
+            { text: "Yes, I'll have the chicken salad.", translation: 'Sim, vou querer a salada de frango.' },
+            { text: 'Could we have a few more minutes?', translation: 'Pode nos dar mais alguns minutos?' },
+          ],
+          keywords: ['yes', "i'll have", 'minutes', 'order', "i'd like", 'please', 'ready', 'can i get'],
+        },
+        {
+          id: 'u2-l2-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Would you like anything to drink?',
+          question: 'O que o garçom perguntou?',
+          options: ['Você gostaria de algo para beber?', 'Você gostaria de uma sobremesa?', 'Você já pagou a conta?'],
+          correctIndex: 0,
+        },
+        {
+          id: 'u2-l2-e4',
+          type: 'speaking',
+          text: "I'm allergic to peanuts.",
+          translation: 'Sou alérgico a amendoim.',
+        },
+        {
+          id: 'u2-l2-e5',
+          type: 'roleplay',
+          scene: 'Você pediu um bife.',
+          character: { name: 'Olivia', emoji: '👩🏼' },
+          question: 'How would you like your steak?',
+          questionTranslation: 'Qual o ponto da carne?',
+          suggestedResponses: [
+            { text: 'Medium rare, please.', translation: 'Ao ponto para mal passado, por favor.' },
+            { text: 'Well done, please.', translation: 'Bem passado, por favor.' },
+          ],
+          keywords: ['medium', 'rare', 'well done', 'please'],
+        },
+      ],
+    },
+    {
+      id: 'u2-l3',
+      title: 'The Check, Please',
+      description: 'Pagando, gorjeta e elogios',
+      exercises: [
+        {
+          id: 'u2-l3-e1',
+          type: 'speaking',
+          text: 'Could we get the check, please?',
+          translation: 'Pode trazer a conta, por favor?',
+        },
+        {
+          id: 'u2-l3-e2',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Are you paying together or separately?',
+          question: 'O que o garçom quer saber?',
+          options: ['Se vocês querem sobremesa.', 'Se vão pagar juntos ou separado.', 'Se a comida estava boa.'],
+          correctIndex: 1,
+        },
+        {
+          id: 'u2-l3-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Can I pay by card?',
+          translation: 'Posso pagar com cartão?',
+          wordBank: ['Can', 'I', 'pay', 'by', 'card', 'cash', 'with'],
+        },
+        {
+          id: 'u2-l3-e4',
+          type: 'roleplay',
+          scene: 'Fim do jantar. A garçonete traz a conta.',
+          character: { name: 'Olivia', emoji: '👩🏼' },
+          question: 'How was everything tonight?',
+          questionTranslation: 'Estava tudo bem esta noite?',
+          suggestedResponses: [
+            { text: 'Everything was delicious, thank you!', translation: 'Estava tudo delicioso, obrigado!' },
+            { text: 'It was great, thanks.', translation: 'Estava ótimo, valeu.' },
+          ],
+          keywords: ['delicious', 'great', 'good', 'amazing', 'perfect', 'lovely', 'thank', 'thanks', 'was'],
+        },
+        {
+          id: 'u2-l3-e5',
+          type: 'speaking',
+          text: 'Keep the change.',
+          translation: 'Pode ficar com o troco.',
+        },
+      ],
+    },
+  ],
+}
+
+export default unit2

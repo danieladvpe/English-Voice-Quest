@@ -1,0 +1,176 @@
+import type { Unit } from '../../types'
+
+const unit8: Unit = {
+  id: 'u8',
+  number: 8,
+  title: 'Phrasal Verbs & Expressões do Cotidiano Nativo',
+  description: 'B2 · Domine os phrasal verbs e expressões idiomáticas mais usados por nativos.',
+  color: 'blue',
+  lessons: [
+    {
+      id: 'u8-l1',
+      title: 'Everyday Phrasal Verbs',
+      description: 'Verbos compostos essenciais na rotina',
+      exercises: [
+        {
+          id: 'u8-l1-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'I ran into an old friend at the grocery store.',
+          question: 'O que aconteceu no supermercado?',
+          options: [
+            'A pessoa encontrou um velho amigo por acaso.',
+            'A pessoa brigou com um velho amigo.',
+            'A pessoa marcou um encontro com um amigo.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u8-l1-e2',
+          type: 'speaking',
+          text: 'It took me a while to figure out how the system works.',
+          translation: 'Levei um tempo para entender como o sistema funciona.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u8-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'We had to call off the event due to the storm.',
+          translation: 'Tivemos que cancelar o evento devido à tempestade.',
+          wordBank: ['We', 'had', 'to', 'call', 'off', 'the', 'event', 'due', 'to', 'the', 'storm', 'out'],
+        },
+        {
+          id: 'u8-l1-e4',
+          type: 'roleplay',
+          scene: 'Seu amigo te convida para sair logo após uma semana exaustiva.',
+          character: { name: 'Tyler', emoji: '🧑🏽' },
+          question: 'Hey, are you up for grabbing a bite tonight?',
+          questionTranslation: 'E aí, anima comer alguma coisa hoje à noite?',
+          suggestedResponses: [
+            { text: 'I would love to, count me in!', translation: 'Eu adoraria, pode contar comigo!' },
+            { text: 'Can I take a rain check? I am completely exhausted.', translation: 'Podemos deixar para a próxima? Estou completamente exausto.' },
+          ],
+          keywords: ['count me in', 'love to', 'rain check', 'exhausted', 'sure', 'tired', 'sounds good'],
+        },
+        {
+          id: 'u8-l1-e5',
+          type: 'speaking',
+          text: 'Do not give up just because things got tough.',
+          translation: 'Não desista só porque as coisas ficaram difíceis.',
+        },
+      ],
+    },
+    {
+      id: 'u8-l2',
+      title: 'Work & Productivity Idioms',
+      description: 'Expressões naturais do ambiente profissional',
+      exercises: [
+        {
+          id: 'u8-l2-e1',
+          type: 'speaking',
+          text: 'Let us wrap up for today and pick this up tomorrow.',
+          translation: 'Vamos encerrar por hoje e retomar isso amanhã.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u8-l2-e2',
+          type: 'listening',
+          mode: 'choice',
+          audio: "I have a lot on my plate right now, so I can't take on new tasks.",
+          question: 'O que a expressão "a lot on my plate" significa aqui?',
+          options: [
+            'Que a pessoa está com muitas responsabilidades no momento.',
+            'Que a pessoa está em horário de almoço.',
+            'Que a pessoa acabou de concluir todas as tarefas.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u8-l2-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'She always goes the extra mile for her clients.',
+          translation: 'Ela sempre faz além do esperado pelos clientes dela.',
+          wordBank: ['She', 'always', 'goes', 'the', 'extra', 'mile', 'for', 'her', 'clients', 'far'],
+        },
+        {
+          id: 'u8-l2-e4',
+          type: 'roleplay',
+          scene: 'Sua gestora pergunta sobre o andamento de um relatório complexo.',
+          character: { name: 'Dana', emoji: '👩🏾‍💼' },
+          question: 'Have you managed to go over the quarterly figures yet?',
+          questionTranslation: 'Você já conseguiu revisar os números trimestrais?',
+          suggestedResponses: [
+            { text: 'Yes, I went through them this morning and everything looks solid.', translation: 'Sim, revisei hoje de manhã e tudo parece sólido.' },
+            { text: 'I am still looking into a few discrepancies.', translation: 'Ainda estou investigando algumas discrepâncias.' },
+          ],
+          keywords: ['went through', 'morning', 'solid', 'looking into', 'discrepancies', 'checked', 'yes'],
+        },
+        {
+          id: 'u8-l2-e5',
+          type: 'speaking',
+          text: 'We need to make sure everyone is on the same page.',
+          translation: 'Precisamos garantir que todos estejam alinhados.',
+        },
+      ],
+    },
+    {
+      id: 'u8-l3',
+      title: 'Social & Casual Expressions',
+      description: 'Soando natural em conversas informais',
+      exercises: [
+        {
+          id: 'u8-l3-e1',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Let me know when you get back in town.',
+          translation: 'Me avise quando você voltar para a cidade.',
+          wordBank: ['Let', 'me', 'know', 'when', 'you', 'get', 'back', 'in', 'town', 'out'],
+        },
+        {
+          id: 'u8-l3-e2',
+          type: 'roleplay',
+          scene: 'Conversando com uma colega sobre uma mudança repentina de planos.',
+          character: { name: 'Zoe', emoji: '👩🏼' },
+          question: 'Did you hear that the trip might be postponed?',
+          questionTranslation: 'Você ouviu falar que a viagem pode ser adiada?',
+          suggestedResponses: [
+            { text: 'Yeah, right now everything is still up in the air.', translation: 'Pois é, no momento ainda está tudo incerto.' },
+            { text: 'No way! I was really looking forward to it.', translation: 'Não brinca! Eu estava muito ansioso por isso.' },
+          ],
+          keywords: ['up in the air', 'looking forward', 'no way', 'heard', 'hope not', 'yeah'],
+        },
+        {
+          id: 'u8-l3-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: "Don't sweat it, mistakes happen to everyone.",
+          question: 'Qual é a intenção de "Don\'t sweat it"?',
+          options: [
+            'Tranquilizar a pessoa dizendo para não se preocupar.',
+            'Cobrar mais esforço da próxima vez.',
+            'Avisar que o ar-condicionado quebrou.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u8-l3-e4',
+          type: 'speaking',
+          text: 'To be honest, it caught me completely off guard.',
+          translation: 'Para ser sincero, isso me pegou completamente de surpresa.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u8-l3-e5',
+          type: 'speaking',
+          text: 'It turns out the solution was much simpler than we thought.',
+          translation: 'Acabou que a solução era muito mais simples do que pensávamos.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+  ],
+}
+
+export default unit8

@@ -1,0 +1,176 @@
+import type { Unit } from '../../types'
+
+const unit7: Unit = {
+  id: 'u7',
+  number: 7,
+  title: 'Negociações, Conflitos & Resolução de Problemas',
+  description: 'B2 · Negocie prazos, contorne impasses e resolva crises com diplomacia.',
+  color: 'green',
+  lessons: [
+    {
+      id: 'u7-l1',
+      title: 'Negotiating Terms',
+      description: 'Buscando acordos ganha-ganha',
+      exercises: [
+        {
+          id: 'u7-l1-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: "We might be able to lower the price if you sign a longer contract.",
+          question: 'Qual é a condição proposta?',
+          options: [
+            'Reduzir o preço caso o cliente assine um contrato mais longo.',
+            'Aumentar o preço para contratos de curto prazo.',
+            'Cancelar o desconto se o pagamento atrasar.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u7-l1-e2',
+          type: 'speaking',
+          text: 'Let us try to find a middle ground that works for everyone.',
+          translation: 'Vamos tentar encontrar um meio-termo que funcione para todos.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u7-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'That is a bit beyond our current budget.',
+          translation: 'Isso está um pouco além do nosso orçamento atual.',
+          wordBank: ['That', 'is', 'a', 'bit', 'beyond', 'our', 'current', 'budget', 'below', 'cost'],
+        },
+        {
+          id: 'u7-l1-e4',
+          type: 'roleplay',
+          scene: 'Negociação comercial com uma fornecedora internacional.',
+          character: { name: 'Elena', emoji: '👩🏻‍💼' },
+          question: 'Is there any flexibility on the delivery timeline?',
+          questionTranslation: 'Existe alguma flexibilidade no prazo de entrega?',
+          suggestedResponses: [
+            { text: 'We can extend the deadline by a week if needed.', translation: 'Podemos estender o prazo em uma semana, se necessário.' },
+            { text: 'The deadline is tight, but we can prioritize the main features.', translation: 'O prazo é apertado, mas podemos priorizar os recursos principais.' },
+          ],
+          keywords: ['extend', 'deadline', 'week', 'tight', 'prioritize', 'flexible', 'can', 'possible'],
+        },
+        {
+          id: 'u7-l1-e5',
+          type: 'speaking',
+          text: 'We are willing to compromise on that point.',
+          translation: 'Estamos dispostos a ceder nesse ponto.',
+        },
+      ],
+    },
+    {
+      id: 'u7-l2',
+      title: 'Handling Conflicts',
+      description: 'Desarmando tensões no trabalho',
+      exercises: [
+        {
+          id: 'u7-l2-e1',
+          type: 'speaking',
+          text: 'I see where you are coming from, however I have a different perspective.',
+          translation: 'Eu entendo o seu ponto de vista, porém tenho uma perspectiva diferente.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u7-l2-e2',
+          type: 'listening',
+          mode: 'build',
+          audio: 'There seems to be a misunderstanding between our teams.',
+          translation: 'Parece haver um mal-entendido entre nossas equipes.',
+          wordBank: ['There', 'seems', 'to', 'be', 'a', 'misunderstanding', 'between', 'our', 'teams', 'among'],
+        },
+        {
+          id: 'u7-l2-e3',
+          type: 'roleplay',
+          scene: 'Um colega está frustrado porque uma tarefa atrasou.',
+          character: { name: 'Marcus', emoji: '👨🏾‍💻' },
+          question: 'Why was I not informed about this change earlier?',
+          questionTranslation: 'Por que não fui informado sobre essa mudança antes?',
+          suggestedResponses: [
+            { text: 'That was my oversight, and I will keep you in the loop from now on.', translation: 'Foi falha minha, e vou manter você informado daqui em diante.' },
+            { text: 'Sorry about that, the decision was made at the last minute.', translation: 'Desculpe por isso, a decisão foi tomada no último minuto.' },
+          ],
+          keywords: ['sorry', 'oversight', 'loop', 'last minute', 'decision', 'apologize', 'keep you', 'my fault'],
+        },
+        {
+          id: 'u7-l2-e4',
+          type: 'listening',
+          mode: 'choice',
+          audio: "Let's not point fingers; let's focus on fixing the issue.",
+          question: 'Qual é a postura do falante?',
+          options: [
+            'Evitar culpar pessoas e focar em resolver o problema.',
+            'Descobrir quem cometeu o erro antes de agir.',
+            'Adiar a correção para a próxima reunião.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u7-l2-e5',
+          type: 'speaking',
+          text: 'Let us take a step back and look at the bigger picture.',
+          translation: 'Vamos dar um passo atrás e olhar o panorama geral.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u7-l3',
+      title: 'Troubleshooting Under Pressure',
+      description: 'Lidando com imprevistos e falhas técnicas',
+      exercises: [
+        {
+          id: 'u7-l3-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Our main server went down, so we switched to the backup system.',
+          question: 'Como a equipe reagiu ao problema?',
+          options: [
+            'Desligou todos os sistemas até o dia seguinte.',
+            'Ativou o sistema de backup quando o servidor principal caiu.',
+            'Pediu aos clientes que reinstalassem o aplicativo.',
+          ],
+          correctIndex: 1,
+        },
+        {
+          id: 'u7-l3-e2',
+          type: 'roleplay',
+          scene: 'Um cliente importante liga preocupado com um bug em produção.',
+          character: { name: 'Claire', emoji: '👩🏼‍💼' },
+          question: 'Do you have an estimate on when the platform will be back online?',
+          questionTranslation: 'Vocês têm uma estimativa de quando a plataforma voltará ao ar?',
+          suggestedResponses: [
+            { text: 'Our engineers are on it and it should be resolved shortly.', translation: 'Nossos engenheiros estão cuidando disso e deve ser resolvido em breve.' },
+            { text: 'We have identified the root cause and are deploying a fix right now.', translation: 'Identificamos a causa-raiz e estamos aplicando a correção agora mesmo.' },
+          ],
+          keywords: ['engineers', 'resolved', 'shortly', 'root cause', 'deploying', 'fix', 'working on', 'soon'],
+        },
+        {
+          id: 'u7-l3-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'We need to prevent this from happening again.',
+          translation: 'Precisamos evitar que isso aconteça novamente.',
+          wordBank: ['We', 'need', 'to', 'prevent', 'this', 'from', 'happening', 'again', 'avoid', 'stop'],
+        },
+        {
+          id: 'u7-l3-e4',
+          type: 'speaking',
+          text: 'We have found a temporary workaround while we fix the bug.',
+          translation: 'Encontramos uma solução paliativa enquanto corrigimos o bug.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u7-l3-e5',
+          type: 'speaking',
+          text: 'Everything is back up and running smoothly now.',
+          translation: 'Tudo voltou ao ar e está funcionando perfeitamente agora.',
+        },
+      ],
+    },
+  ],
+}
+
+export default unit7

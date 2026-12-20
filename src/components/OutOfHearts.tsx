@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { HeartCrack, RotateCcw } from 'lucide-react'
 import { getAllMistakes, msToNextHeart, useGameActions, useGameSnapshot } from '../store/useGameStore'
 
@@ -11,9 +11,9 @@ export function OutOfHearts({ onExit, onStartReview }: { onExit: () => void; onS
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-4 px-6 text-center">
-      <motion.div initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }}>
+      <m.div initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }}>
         <HeartCrack className="h-24 w-24 fill-duo-red/20 text-duo-red" />
-      </motion.div>
+      </m.div>
       <h1 className="text-3xl font-black">Suas vidas acabaram!</h1>
       <p className="max-w-sm text-duo-gray-dark">
         Uma nova vida regenera em ~{minutes} min, e todas são recarregadas quando você conclui uma lição ou revisão de erros.

@@ -1,0 +1,168 @@
+import type { Unit } from '../../types'
+
+const unit5: Unit = {
+  id: 'u5',
+  number: 5,
+  title: 'Trabalho, Reuniões & Networking',
+  description: 'B1 · Apresente-se no trabalho, opine em reuniões e faça contatos.',
+  color: 'blue',
+  lessons: [
+    {
+      id: 'u5-l1',
+      title: 'At the Office',
+      description: 'Apresentando sua função',
+      exercises: [
+        {
+          id: 'u5-l1-e1',
+          type: 'speaking',
+          text: 'I work in marketing for a tech company.',
+          translation: 'Trabalho com marketing em uma empresa de tecnologia.',
+        },
+        {
+          id: 'u5-l1-e2',
+          type: 'roleplay',
+          scene: 'Primeiro café com um colega novo.',
+          character: { name: 'Raj', emoji: '👨🏾‍💼' },
+          question: 'So, what do you do here?',
+          questionTranslation: 'E aí, o que você faz aqui?',
+          suggestedResponses: [
+            { text: "I'm a software developer on the mobile team.", translation: 'Sou desenvolvedor no time de mobile.' },
+            { text: 'I work in sales. I just started last week.', translation: 'Trabalho em vendas. Comecei semana passada.' },
+          ],
+          keywords: ['work', 'developer', 'manager', 'team', 'sales', 'marketing', 'engineer', 'designer', 'analyst', 'started', 'in charge'],
+        },
+        {
+          id: 'u5-l1-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: "I've been with the company for about three years.",
+          question: 'O que a pessoa disse?',
+          options: ['Está na empresa há uns três anos.', 'Vai sair da empresa em três anos.', 'Trabalhou três anos em outra empresa.'],
+          correctIndex: 0,
+        },
+        {
+          id: 'u5-l1-e4',
+          type: 'listening',
+          mode: 'build',
+          audio: "I'm in charge of the sales team.",
+          translation: 'Sou responsável pelo time de vendas.',
+          wordBank: ["I'm", 'in', 'charge', 'of', 'the', 'sales', 'team', 'change', 'for'],
+        },
+        {
+          id: 'u5-l1-e5',
+          type: 'speaking',
+          text: 'Let me know if you need anything.',
+          translation: 'Me avise se precisar de algo.',
+        },
+      ],
+    },
+    {
+      id: 'u5-l2',
+      title: 'Meetings',
+      description: 'Pauta, opiniões e follow-up',
+      exercises: [
+        {
+          id: 'u5-l2-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: "Let's get started. The first item on the agenda is the budget.",
+          question: 'Qual é o primeiro assunto da reunião?',
+          options: ['O cronograma do projeto.', 'O orçamento.', 'As contratações.'],
+          correctIndex: 1,
+        },
+        {
+          id: 'u5-l2-e2',
+          type: 'speaking',
+          text: 'Sorry, could you repeat that last point?',
+          translation: 'Desculpe, pode repetir esse último ponto?',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u5-l2-e3',
+          type: 'roleplay',
+          scene: 'Reunião de equipe sobre uma nova proposta.',
+          character: { name: 'Karen', emoji: '👩🏼‍💼' },
+          question: 'What do you think about the new proposal?',
+          questionTranslation: 'O que você acha da nova proposta?',
+          suggestedResponses: [
+            { text: "I think it's a good idea, but the timeline is tight.", translation: 'Acho uma boa ideia, mas o prazo está apertado.' },
+            { text: 'I agree with most of it.', translation: 'Concordo com a maior parte.' },
+          ],
+          keywords: ['i think', 'agree', 'disagree', 'idea', 'good', 'timeline', 'makes sense', 'concern', 'not sure'],
+        },
+        {
+          id: 'u5-l2-e4',
+          type: 'listening',
+          mode: 'build',
+          audio: 'Can we push the meeting to Friday?',
+          translation: 'Podemos adiar a reunião para sexta?',
+          wordBank: ['Can', 'we', 'push', 'the', 'meeting', 'to', 'Friday', 'Monday', 'cancel'],
+        },
+        {
+          id: 'u5-l2-e5',
+          type: 'roleplay',
+          scene: 'Final da call.',
+          character: { name: 'Karen', emoji: '👩🏼‍💼' },
+          question: 'Can you send me a summary after the call?',
+          questionTranslation: 'Pode me mandar um resumo depois da call?',
+          suggestedResponses: [
+            { text: "Sure, I'll send it this afternoon.", translation: 'Claro, mando hoje à tarde.' },
+            { text: "No problem, I'll email it to you today.", translation: 'Sem problemas, te mando por e-mail hoje.' },
+          ],
+          keywords: ['sure', 'send', 'email', 'no problem', 'today', 'afternoon', 'of course', 'absolutely', 'will'],
+        },
+      ],
+    },
+    {
+      id: 'u5-l3',
+      title: 'Networking',
+      description: 'Conhecendo pessoas em eventos',
+      exercises: [
+        {
+          id: 'u5-l3-e1',
+          type: 'roleplay',
+          scene: 'Coffee break em uma conferência de tecnologia.',
+          character: { name: 'Alex', emoji: '🧑🏻‍💻' },
+          question: "Hi, I don't think we've met. I'm Alex.",
+          questionTranslation: 'Oi, acho que ainda não nos conhecemos. Sou o Alex.',
+          suggestedResponses: [
+            { text: "Nice to meet you, Alex. I'm Daniel.", translation: 'Prazer, Alex. Sou o Daniel.' },
+            { text: 'Hi Alex! What brings you to the conference?', translation: 'Oi, Alex! O que te traz à conferência?' },
+          ],
+          keywords: ['nice to meet', 'pleasure', "i'm", 'brings you', 'hi alex', 'my name'],
+        },
+        {
+          id: 'u5-l3-e2',
+          type: 'speaking',
+          text: 'It was great talking to you.',
+          translation: 'Foi ótimo conversar com você.',
+        },
+        {
+          id: 'u5-l3-e3',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Do you mind if I connect with you on LinkedIn?',
+          question: 'O que a pessoa pediu?',
+          options: ['Se pode te adicionar no LinkedIn.', 'Se você pode mandar seu currículo.', 'Se você conhece alguém no LinkedIn.'],
+          correctIndex: 0,
+        },
+        {
+          id: 'u5-l3-e4',
+          type: 'listening',
+          mode: 'build',
+          audio: "Let's keep in touch.",
+          translation: 'Vamos manter contato.',
+          wordBank: ["Let's", 'keep', 'in', 'touch', 'take', 'on'],
+        },
+        {
+          id: 'u5-l3-e5',
+          type: 'speaking',
+          text: "I'd love to hear more about your project.",
+          translation: 'Eu adoraria saber mais sobre o seu projeto.',
+        },
+      ],
+    },
+  ],
+}
+
+export default unit5

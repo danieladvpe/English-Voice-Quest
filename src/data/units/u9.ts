@@ -1,0 +1,178 @@
+import type { Unit } from '../../types'
+
+const unit9: Unit = {
+  id: 'u9',
+  number: 9,
+  title: 'Argumentação, Debate & Persuasão',
+  description: 'C1 · Estruture argumentos sólidos, rebata objeções e persuada com elegância.',
+  color: 'purple',
+  lessons: [
+    {
+      id: 'u9-l1',
+      title: 'Structuring an Argument',
+      description: 'Defendendo teses com clareza e evidências',
+      exercises: [
+        {
+          id: 'u9-l1-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'The evidence overwhelmingly suggests that remote work boosts retention.',
+          question: 'O que a frase afirma?',
+          options: [
+            'As evidências indicam fortemente que o trabalho remoto aumenta a retenção.',
+            'Não há dados suficientes sobre o impacto do trabalho remoto.',
+            'O trabalho presencial reduz a rotatividade em todas as áreas.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u9-l1-e2',
+          type: 'speaking',
+          text: 'From a strategic standpoint, this investment will pay off in the long run.',
+          translation: 'De um ponto de vista estratégico, este investimento compensará no longo prazo.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u9-l1-e3',
+          type: 'listening',
+          mode: 'build',
+          audio: 'There is a compelling case for adopting this approach.',
+          translation: 'Há um argumento convincente para adotar essa abordagem.',
+          wordBank: ['There', 'is', 'a', 'compelling', 'case', 'for', 'adopting', 'this', 'approach', 'against'],
+        },
+        {
+          id: 'u9-l1-e4',
+          type: 'roleplay',
+          scene: 'Debate sobre prioridades de produto com o diretor de operações.',
+          character: { name: 'Victor', emoji: '👨🏻‍💼' },
+          question: 'What makes you so confident that this strategy will outperform the current one?',
+          questionTranslation: 'O que te deixa tão confiante de que essa estratégia superará a atual?',
+          suggestedResponses: [
+            { text: 'The pilot data clearly shows higher engagement and lower costs.', translation: 'Os dados do piloto mostram claramente maior engajamento e custos menores.' },
+            { text: 'It addresses the main bottleneck our customers have been complaining about.', translation: 'Ela resolve o principal gargalo sobre o qual nossos clientes vêm reclamando.' },
+          ],
+          keywords: ['data', 'engagement', 'costs', 'bottleneck', 'customers', 'pilot', 'evidence', 'shows'],
+        },
+        {
+          id: 'u9-l1-e5',
+          type: 'speaking',
+          text: 'Not only does it save time, but it also improves overall quality.',
+          translation: 'Isso não apenas economiza tempo, como também melhora a qualidade geral.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u9-l2',
+      title: 'Counterarguments & Nuance',
+      description: 'Refutando com diplomacia e precisão',
+      exercises: [
+        {
+          id: 'u9-l2-e1',
+          type: 'speaking',
+          text: 'While that may be true in theory, in practice the results vary widely.',
+          translation: 'Embora isso possa ser verdade na teoria, na prática os resultados variam muito.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u9-l2-e2',
+          type: 'listening',
+          mode: 'build',
+          audio: 'That argument overlooks a crucial factor.',
+          translation: 'Esse argumento ignora um fator crucial.',
+          wordBank: ['That', 'argument', 'overlooks', 'a', 'crucial', 'factor', 'confirms', 'minor'],
+        },
+        {
+          id: 'u9-l2-e3',
+          type: 'roleplay',
+          scene: 'Painel de discussão sobre automação e inteligência artificial.',
+          character: { name: 'Dr. Lin', emoji: '👩🏻‍🏫' },
+          question: 'Do you not think full automation risks alienating our core users?',
+          questionTranslation: 'Você não acha que a automação total corre o risco de afastar nossos usuários principais?',
+          suggestedResponses: [
+            { text: 'That is a valid concern, which is why human oversight remains essential.', translation: 'Essa é uma preocupação válida, e é por isso que a supervisão humana continua essencial.' },
+            { text: 'I take your point, yet automation actually frees the team for deeper support.', translation: 'Entendo seu ponto, mas a automação na verdade libera a equipe para um suporte mais profundo.' },
+          ],
+          keywords: ['valid concern', 'human oversight', 'take your point', 'essential', 'frees', 'support', 'balance'],
+        },
+        {
+          id: 'u9-l2-e4',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'Correlation does not necessarily imply causation in this dataset.',
+          question: 'Qual é a ressalva metodológica feita?',
+          options: [
+            'Que correlação não implica necessariamente causalidade nos dados.',
+            'Que os dados provam uma relação direta de causa e efeito.',
+            'Que o conjunto de dados deve ser descartado imediatamente.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u9-l2-e5',
+          type: 'speaking',
+          text: 'We must weigh the potential benefits against the unintended consequences.',
+          translation: 'Devemos ponderar os benefícios potenciais frente às consequências não intencionais.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+    {
+      id: 'u9-l3',
+      title: 'The Art of Persuasion',
+      description: 'Conquistando adesão de decisores',
+      exercises: [
+        {
+          id: 'u9-l3-e1',
+          type: 'listening',
+          mode: 'choice',
+          audio: 'If we fail to act now, we risk falling behind our main competitors.',
+          question: 'Qual gatilho persuasivo está sendo usado?',
+          options: [
+            'Senso de urgência diante do risco de ficar atrás da concorrência.',
+            'Promessa de redução imediata de impostos.',
+            'Elogio ao desempenho histórico da equipe.',
+          ],
+          correctIndex: 0,
+        },
+        {
+          id: 'u9-l3-e2',
+          type: 'listening',
+          mode: 'build',
+          audio: 'The upside far outweighs the initial risk.',
+          translation: 'O ganho potencial supera em muito o risco inicial.',
+          wordBank: ['The', 'upside', 'far', 'outweighs', 'the', 'initial', 'risk', 'downside', 'under'],
+        },
+        {
+          id: 'u9-l3-e3',
+          type: 'roleplay',
+          scene: 'Apresentando uma proposta de inovação para a diretoria.',
+          character: { name: 'Arthur', emoji: '🧔🏼‍♂️' },
+          question: 'Why should we allocate resources to this initiative right now?',
+          questionTranslation: 'Por que deveríamos alocar recursos para esta iniciativa agora?',
+          suggestedResponses: [
+            { text: 'Because early adoption gives us a decisive competitive advantage.', translation: 'Porque a adoção antecipada nos dá uma vantagem competitiva decisiva.' },
+            { text: 'Because delaying the transition will only increase our technical debt.', translation: 'Porque adiar a transição só aumentará nossa dívida técnica.' },
+          ],
+          keywords: ['competitive advantage', 'early adoption', 'technical debt', 'delaying', 'return', 'opportunity'],
+        },
+        {
+          id: 'u9-l3-e4',
+          type: 'speaking',
+          text: 'By aligning our incentives, we create sustainable value for all stakeholders.',
+          translation: 'Ao alinhar nossos incentivos, criamos valor sustentável para todos os envolvidos.',
+          passThreshold: 0.65,
+        },
+        {
+          id: 'u9-l3-e5',
+          type: 'speaking',
+          text: 'The question is not whether we should adapt, but how fast we can execute.',
+          translation: 'A questão não é se devemos nos adaptar, mas quão rápido conseguimos executar.',
+          passThreshold: 0.65,
+        },
+      ],
+    },
+  ],
+}
+
+export default unit9

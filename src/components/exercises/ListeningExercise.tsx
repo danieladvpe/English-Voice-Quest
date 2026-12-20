@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import type { ListeningExercise as ListeningEx } from '../../types'
 import { useSpeech } from '../../hooks/useSpeech'
 import { sameSentence } from '../../lib/compare'
@@ -86,15 +86,17 @@ function BuildSentence({
         {selected.map((key) => {
           const item = bank.find((b) => b.key === key)!
           return (
-            <motion.button
-              layoutId={key}
+            <m.button
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.14 }}
               key={key}
               type="button"
               onClick={() => toggle(key)}
               className="chip h-fit text-lg"
             >
               {item.word}
-            </motion.button>
+            </m.button>
           )
         })}
       </div>
@@ -108,9 +110,16 @@ function BuildSentence({
               {used ? (
                 <span className="chip invisible block text-lg">{item.word}</span>
               ) : (
-                <motion.button layoutId={item.key} type="button" onClick={() => toggle(item.key)} className="chip block text-lg">
+                <m.button
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.14 }}
+                  type="button"
+                  onClick={() => toggle(item.key)}
+                  className="chip block text-lg"
+                >
                   {item.word}
-                </motion.button>
+                </m.button>
               )}
             </div>
           )
@@ -185,7 +194,7 @@ function ChooseMeaning({
         {exercise.options.map((opt, i) => {
           const active = choice === i
           return (
-            <motion.button
+            <m.button
               key={opt}
               type="button"
               data-option-index={i}
@@ -210,7 +219,7 @@ function ChooseMeaning({
                 {i + 1}
               </span>
               {opt}
-            </motion.button>
+            </m.button>
           )
         })}
       </div>
