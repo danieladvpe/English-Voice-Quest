@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X,
@@ -13,7 +13,7 @@ import {
   Share2,
   Download,
 } from 'lucide-react'
-import { FAMILY_AVATARS, useGameStore } from '../store/useGameStore'
+import { FAMILY_AVATARS, useGameActions, useGameSnapshot } from '../store/useGameStore'
 import { usePwaInstall } from '../lib/usePwaInstall'
 import { sfx } from '../lib/sounds'
 
@@ -24,7 +24,8 @@ interface Props {
 }
 
 export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: Props) {
-  const game = useGameStore()
+  const game = useGameSnapshot()
+  const actions = useGameActions()
   const { canPrompt, isInstalled, triggerInstall } = usePwaInstall()
   const [tab, setTab] = useState<'profiles' | 'install'>(initialTab)
   const [isAdding, setIsAdding] = useState(false)
@@ -33,6 +34,16 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
   const [avatar, setAvatar] = useState<string>(FAMILY_AVATARS[0])
   const [showManualAndroidHelp, setShowManualAndroidHelp] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
+
+  // Sincroniza a aba inicial sempre que o modal é aberto
+  useEffect(() => {
+    if (open) {
+      setTab(initialTab)
+      setIsAdding(false)
+      setEditingId(null)
+      setShowManualAndroidHelp(false)
+    }
+  }, [open, initialTab])
 
   // Ordena ranking familiar por XP
   const rankedProfiles = [...game.profiles].sort((a, b) => b.xp - a.xp || b.streak - a.streak)
@@ -60,10 +71,10 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
     if (!name.trim()) return
     sfx.correct()
     if (editingId) {
-      game.updateProfileInfo(editingId, name, avatar)
+      actions.updateProfileInfo(editingId, name, avatar)
       setEditingId(null)
     } else {
-      game.addProfile(name, avatar)
+      actions.addProfile(name, avatar)
       setIsAdding(false)
     }
     setName('')
@@ -124,7 +135,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{game.activeProfile.avatar}</span>
                 <div>
-                  <h2 className="text-lg font-extrabold text-duo-ink">SpeakQuest em Família</h2>
+                  <h2 className="text-lg font-extrabold text-duo-text">SpeakQuest em Família</h2>
                   <p className="text-xs font-bold text-duo-gray-dark">
                     Jogando agora: <span className="text-duo-green">{game.activeProfile.name}</span>
                   </p>
@@ -206,7 +217,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                         placeholder="Ex.: Daniel, Esposa, Filho..."
                         maxLength={22}
                         autoFocus
-                        className="mt-1 w-full rounded-xl border-2 border-duo-gray bg-white px-3 py-2 text-base font-bold text-duo-ink focus:border-duo-blue focus:outline-none"
+                        className="mt-1 w-full rounded-xl border-2 border-duo-gray bg-white px-3 py-2 text-base font-bold text-duo-text focus:border-duo-blue focus:outline-none"
                       />
                     </div>
                     <div>
@@ -259,7 +270,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                         key={profile.id}
                         onClick={() => {
                           sfx.tap()
-                          game.switchProfile(profile.id)
+                          actions.switchProfile(profile.id)
                         }}
                         className={`flex cursor-pointer items-center justify-between rounded-2xl border-2 p-3.5 transition ${
                           isActive
@@ -274,7 +285,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <p className="font-extrabold text-duo-ink">{profile.name}</p>
+                              <p className="font-extrabold text-duo-text">{profile.name}</p>
                               {isActive && (
                                 <span className="inline-flex items-center gap-0.5 rounded-full bg-duo-green px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">
                                   <Check className="h-3 w-3" strokeWidth={3} /> Ativo
@@ -299,7 +310,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                             type="button"
                             title="Editar nome ou avatar"
                             onClick={() => startEdit(profile.id, profile.name, profile.avatar)}
-                            className="rounded-xl p-2 text-duo-gray-dark hover:bg-gray-100 hover:text-duo-ink"
+                            className="rounded-xl p-2 text-duo-gray-dark hover:bg-gray-100 hover:text-duo-text"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -309,7 +320,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                               title="Excluir perfil"
                               onClick={() => {
                                 if (confirm(`Remover o perfil de "${profile.name}" deste aparelho?`)) {
-                                  game.deleteProfile(profile.id)
+                                  actions.deleteProfile(profile.id)
                                 }
                               }}
                               className="rounded-xl p-2 text-duo-gray-dark hover:bg-red-50 hover:text-duo-red"
@@ -330,7 +341,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                   <div className="flex items-start gap-3">
                     <Smartphone className="h-8 w-8 shrink-0 text-duo-green" />
                     <div>
-                      <h3 className="font-extrabold text-duo-ink">
+                      <h3 className="font-extrabold text-duo-text">
                         {isInstalled ? 'Aplicativo já instalado neste aparelho!' : 'Instalar como App no Android'}
                       </h3>
                       <p className="mt-1 text-xs font-semibold text-duo-gray-dark">
@@ -353,7 +364,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
                   )}
 
                   {(showManualAndroidHelp || !canPrompt) && !isInstalled && (
-                    <div className="mt-3 rounded-xl bg-white p-3 text-xs font-semibold text-duo-ink">
+                    <div className="mt-3 rounded-xl bg-white p-3 text-xs font-semibold text-duo-text">
                       <p className="font-extrabold uppercase text-duo-green-dark">Passo a passo no Chrome Android:</p>
                       <ol className="mt-1.5 list-decimal space-y-1 pl-4">
                         <li>
@@ -370,7 +381,7 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
 
                 {/* Compartilhar com a família no WhatsApp */}
                 <div className="rounded-2xl border-2 border-duo-gray p-4">
-                  <h3 className="font-extrabold text-duo-ink">Enviar para os celulares da família</h3>
+                  <h3 className="font-extrabold text-duo-text">Enviar para os celulares da família</h3>
                   <p className="mt-1 text-xs font-semibold text-duo-gray-dark">
                     Cada pessoa da família pode instalar no próprio celular Android, ou vocês podem usar juntos no mesmo
                     aparelho trocando o perfil na aba <strong>Perfis & Ranking</strong>!

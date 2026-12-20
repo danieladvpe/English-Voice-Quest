@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Heart, CheckCircle2, XCircle, SkipForward } from 'lucide-react'
 import type { Exercise, Lesson } from '../types'
-import { useGameStore } from '../store/useGameStore'
+import { useGameActions, useGameSnapshot } from '../store/useGameStore'
+import { clearLessonCheckpoint, loadLessonCheckpoint, saveLessonCheckpoint } from '../lib/lessonCheckpoint'
 import { sfx } from '../lib/sounds'
 import { ListeningExercise } from './exercises/ListeningExercise'
 import { SpeakingExercise } from './exercises/SpeakingExercise'
@@ -21,26 +22,63 @@ const TYPE_LABEL: Record<Exercise['type'], string> = {
 }
 
 interface Props {
+  profileId: string
   lesson: Lesson
   onExit: () => void
+  registerBackHandler?: (handler: (() => boolean) | null) => void
 }
 
-/** Motor de lição: fila de exercícios, progresso, vidas e feedback. */
-export function LessonPlayer({ lesson, onExit }: Props) {
-  const game = useGameStore()
-  const [queue, setQueue] = useState<Exercise[]>(lesson.exercises)
-  const [index, setIndex] = useState(0)
-  const [result, setResult] = useState<AnswerResult | null>(null)
-  const [solved, setSolved] = useState(0)
-  const [mistakes, setMistakes] = useState(0)
+/** Motor de lição: fila de exercícios, progresso, vidas, checkpoint e feedback. */
+export function LessonPlayer({ profileId, lesson, onExit, registerBackHandler }: Props) {
+  const { hearts } = useGameSnapshot()
+  const actions = useGameActions()
+
+  // Lê checkpoint do sessionStorage uma única vez na montagem
+  const [initialCheckpoint] = useState(() => loadLessonCheckpoint(profileId, lesson))
+  const [queue, setQueue] = useState<Exercise[]>(() => initialCheckpoint?.queue ?? lesson.exercises)
+  const [index, setIndex] = useState(() => initialCheckpoint?.index ?? 0)
+  const [result, setResult] = useState<AnswerResult | null>(() => initialCheckpoint?.result ?? null)
+  const [solved, setSolved] = useState(() => initialCheckpoint?.solved ?? 0)
+  const [mistakes, setMistakes] = useState(() => initialCheckpoint?.mistakes ?? 0)
   const [finished, setFinished] = useState<{ xp: number; accuracy: number; seconds: number } | null>(null)
   const [confirmExit, setConfirmExit] = useState(false)
-  const retried = useRef(new Set<string>())
-  const startedAt = useRef(Date.now())
+  const retried = useRef(new Set<string>(initialCheckpoint?.retriedIds ?? []))
+  const startedAt = useRef(Date.now() - (initialCheckpoint?.elapsedSeconds ?? 0) * 1000)
 
   const total = lesson.exercises.length
   const current = queue[index]
   const progress = finished ? 1 : solved / total
+
+  // Salva checkpoint da lição em andamento no sessionStorage
+  useEffect(() => {
+    if (finished) return
+    saveLessonCheckpoint(profileId, lesson.id, {
+      queue,
+      index,
+      solved,
+      mistakes,
+      retriedIds: Array.from(retried.current),
+      elapsedSeconds: Math.round((Date.now() - startedAt.current) / 1000),
+      result,
+    })
+  }, [profileId, lesson.id, queue, index, solved, mistakes, result, finished])
+
+  // Intercepta o botão Voltar (Android/PWA): abre confirmExit em vez de fechar o app
+  const backStateRef = useRef({ finished: !!finished, hearts, result: !!result, confirmExit })
+  backStateRef.current = { finished: !!finished, hearts, result: !!result, confirmExit }
+
+  useEffect(() => {
+    if (!registerBackHandler) return
+    registerBackHandler(() => {
+      const s = backStateRef.current
+      if (s.finished || (s.hearts <= 0 && !s.result)) {
+        return false
+      }
+      setConfirmExit((open) => !open)
+      return true
+    })
+    return () => registerBackHandler(null)
+  }, [registerBackHandler])
 
   const handleAnswer = useCallback(
     (r: AnswerResult) => {
@@ -54,10 +92,10 @@ export function LessonPlayer({ lesson, onExit }: Props) {
       } else {
         sfx.wrong()
         setMistakes((m) => m + 1)
-        game.loseHeart()
+        actions.loseHeart()
       }
     },
-    [result, game],
+    [result, actions],
   )
 
   const next = useCallback(() => {
@@ -77,30 +115,47 @@ export function LessonPlayer({ lesson, onExit }: Props) {
       const xp = BASE_XP + (mistakes === 0 ? PERFECT_BONUS : 0)
       const accuracy = Math.max(0, Math.round(((total - mistakes) / total) * 100))
       const seconds = Math.round((Date.now() - startedAt.current) / 1000)
-      game.completeLesson(lesson.id, xp)
+      clearLessonCheckpoint(profileId, lesson.id)
+      actions.completeLesson(lesson.id, xp)
       sfx.complete()
       setFinished({ xp, accuracy, seconds })
     } else {
       setIndex(nextIndex)
     }
     setResult(null)
-  }, [result, queue, current, index, mistakes, total, game, lesson.id])
+  }, [result, queue, current, index, mistakes, total, actions, profileId, lesson.id])
 
-  // Enter = Continuar
+  const nextRef = useRef(next)
+  nextRef.current = next
+  const resultRef = useRef(result)
+  resultRef.current = result
+
+  // Listener de teclado estável (não remonta a cada atualização de vidas/XP)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && result) next()
+      if (e.key === 'Escape') {
+        setConfirmExit(false)
+        return
+      }
+      if (e.key === 'Enter' && resultRef.current) {
+        nextRef.current()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [result, next])
+  }, [])
+
+  const handleConfirmExit = useCallback(() => {
+    clearLessonCheckpoint(profileId, lesson.id)
+    onExit()
+  }, [profileId, lesson.id, onExit])
 
   if (finished) {
     return <LessonComplete lesson={lesson} {...finished} onContinue={onExit} />
   }
 
-  if (game.hearts <= 0 && !result) {
-    return <OutOfHearts onExit={onExit} />
+  if (hearts <= 0 && !result) {
+    return <OutOfHearts onExit={handleConfirmExit} />
   }
 
   return (
@@ -120,9 +175,9 @@ export function LessonPlayer({ lesson, onExit }: Props) {
             <span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/30" />
           </motion.div>
         </div>
-        <motion.div key={game.hearts} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="flex items-center gap-1">
+        <motion.div key={hearts} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="flex items-center gap-1">
           <Heart className="h-6 w-6 fill-duo-red text-duo-red" />
-          <span className="text-lg font-extrabold text-duo-red">{game.hearts}</span>
+          <span className="text-lg font-extrabold text-duo-red">{hearts}</span>
         </motion.div>
       </div>
 
@@ -171,6 +226,9 @@ export function LessonPlayer({ lesson, onExit }: Props) {
             onClick={() => setConfirmExit(false)}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-exit-title"
               initial={{ y: 80 }}
               animate={{ y: 0 }}
               exit={{ y: 80 }}
@@ -178,12 +236,14 @@ export function LessonPlayer({ lesson, onExit }: Props) {
               className="w-full max-w-md rounded-t-3xl bg-white p-6 text-center sm:rounded-3xl"
             >
               <p className="text-5xl">😢</p>
-              <h3 className="mt-3 text-xl font-extrabold">Espere, não vá embora!</h3>
+              <h3 id="confirm-exit-title" className="mt-3 text-xl font-extrabold">
+                Espere, não vá embora!
+              </h3>
               <p className="mt-1 text-duo-gray-dark">Se sair agora, vai perder o progresso desta lição.</p>
               <button type="button" onClick={() => setConfirmExit(false)} className="btn-blue mt-6 w-full py-3.5">
                 Continuar aprendendo
               </button>
-              <button type="button" onClick={onExit} className="mt-3 w-full py-3 font-extrabold uppercase text-duo-red">
+              <button type="button" onClick={handleConfirmExit} className="mt-3 w-full py-3 font-extrabold uppercase text-duo-red">
                 Sair da lição
               </button>
             </motion.div>

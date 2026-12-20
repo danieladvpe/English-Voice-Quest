@@ -11,6 +11,7 @@ const FAMILY_STORAGE_KEY = 'speakquest:family:v1'
 export const MAX_HEARTS = 5
 /** Regeneração passiva: +1 coração a cada 30 minutos. */
 const HEART_REGEN_MS = 30 * 60 * 1000
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 export const FAMILY_AVATARS = ['🦁', '🦊', '🐼', '🦉', '🐯', '🦄', '🐸', '🐧', '🐨', '🚀', '👑', '⚡'] as const
 
@@ -70,6 +71,85 @@ function makeId(): string {
   return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
 }
 
+// ---------- sanitização de persistência (evita NaN e estados inválidos) ----------
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function toNonNegInt(v: unknown, fallback = 0): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback
+  return Math.max(0, Math.floor(v))
+}
+
+function sanitizeHearts(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return MAX_HEARTS
+  return Math.min(MAX_HEARTS, Math.max(0, Math.floor(v)))
+}
+
+function sanitizeTimestamp(v: unknown, now: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > now) return now
+  return Math.floor(v)
+}
+
+function sanitizeDate(v: unknown): string | null {
+  return typeof v === 'string' && DATE_RE.test(v) ? v : null
+}
+
+function sanitizeLessons(raw: unknown): Record<string, LessonProgress> {
+  if (!isRecord(raw)) return {}
+  const clean: Record<string, LessonProgress> = {}
+  for (const [lessonId, entry] of Object.entries(raw)) {
+    if (!lessonId || !isRecord(entry)) continue
+    clean[lessonId] = {
+      timesCompleted: Math.max(1, toNonNegInt(entry.timesCompleted, 1)),
+      bestXp: toNonNegInt(entry.bestXp, 0),
+      lastCompletedAt: typeof entry.lastCompletedAt === 'string' && entry.lastCompletedAt ? entry.lastCompletedAt : new Date().toISOString(),
+    }
+  }
+  return clean
+}
+
+function sanitizeGameState(raw: unknown, now: number): GameState {
+  if (!isRecord(raw)) return { ...initialGameState, lastHeartUpdate: now, lessons: {} }
+  const streak = toNonNegInt(raw.streak, 0)
+  const longestStreak = Math.max(streak, toNonNegInt(raw.longestStreak, streak))
+  return {
+    xp: toNonNegInt(raw.xp, 0),
+    streak,
+    longestStreak,
+    lastActiveDate: sanitizeDate(raw.lastActiveDate),
+    hearts: sanitizeHearts(raw.hearts),
+    lastHeartUpdate: sanitizeTimestamp(raw.lastHeartUpdate, now),
+    lessons: sanitizeLessons(raw.lessons),
+  }
+}
+
+function sanitizeProfile(raw: unknown, fallbackIndex: number, now: number): FamilyProfile | null {
+  if (!isRecord(raw)) return null
+  const game = sanitizeGameState(raw, now)
+  const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackIndex === 0 ? 'default' : makeId()
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 24) : `Jogador ${fallbackIndex + 1}`
+  const avatar = typeof raw.avatar === 'string' && raw.avatar.trim() ? raw.avatar.trim() : FAMILY_AVATARS[fallbackIndex % FAMILY_AVATARS.length]
+  const createdAt = typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : new Date(now).toISOString()
+  return normalizeProfile({
+    ...game,
+    id,
+    name,
+    avatar,
+    createdAt,
+  })
+}
+
+function createDefaultProfile(now = Date.now(), game?: GameState): FamilyProfile {
+  return normalizeProfile({
+    ...(game ?? { ...initialGameState, lastHeartUpdate: now, lessons: {} }),
+    id: 'default',
+    name: 'Jogador 1',
+    avatar: '🦁',
+    createdAt: new Date(now).toISOString(),
+  })
+}
+
 /** Aplica regras dependentes do tempo: quebra de ofensiva e regeneração de vidas. */
 function normalizeProfile(s: FamilyProfile): FamilyProfile {
   let next = s
@@ -79,14 +159,15 @@ function normalizeProfile(s: FamilyProfile): FamilyProfile {
   }
   // Regeneração passiva de corações
   if (next.hearts < MAX_HEARTS) {
-    const elapsed = Date.now() - next.lastHeartUpdate
+    const now = Date.now()
+    const elapsed = Math.max(0, now - next.lastHeartUpdate)
     const gained = Math.floor(elapsed / HEART_REGEN_MS)
     if (gained > 0) {
       const hearts = Math.min(MAX_HEARTS, next.hearts + gained)
       next = {
         ...next,
         hearts,
-        lastHeartUpdate: hearts === MAX_HEARTS ? Date.now() : next.lastHeartUpdate + gained * HEART_REGEN_MS,
+        lastHeartUpdate: hearts === MAX_HEARTS ? now : next.lastHeartUpdate + gained * HEART_REGEN_MS,
       }
     }
   }
@@ -106,27 +187,37 @@ function normalizeFamily(store: FamilyStoreState): FamilyStoreState {
   return { activeProfileId, profiles }
 }
 
-// ---------- persistência (com migração transparente do formato v1) ----------
+// ---------- persistência (com sanitização e migração transparente do formato v1) ----------
 function load(): FamilyStoreState {
+  const now = Date.now()
   try {
     const rawFamily = localStorage.getItem(FAMILY_STORAGE_KEY)
     if (rawFamily) {
-      const parsed = JSON.parse(rawFamily) as FamilyStoreState
-      if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
-        return normalizeFamily(parsed)
+      const parsed: unknown = JSON.parse(rawFamily)
+      if (isRecord(parsed) && Array.isArray(parsed.profiles)) {
+        const seenIds = new Set<string>()
+        const validProfiles: FamilyProfile[] = []
+        for (const item of parsed.profiles) {
+          const clean = sanitizeProfile(item, validProfiles.length, now)
+          if (clean && !seenIds.has(clean.id)) {
+            seenIds.add(clean.id)
+            validProfiles.push(clean)
+          }
+        }
+        if (validProfiles.length > 0) {
+          const requestedActive = typeof parsed.activeProfileId === 'string' ? parsed.activeProfileId : ''
+          return normalizeFamily({
+            activeProfileId: seenIds.has(requestedActive) ? requestedActive : validProfiles[0].id,
+            profiles: validProfiles,
+          })
+        }
       }
     }
 
     // Migra dados existentes do speakquest:v1 se houver
     const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY)
-    const legacyGame: GameState = rawLegacy ? { ...initialGameState, ...JSON.parse(rawLegacy) } : { ...initialGameState }
-    const defaultProfile: FamilyProfile = normalizeProfile({
-      ...legacyGame,
-      id: 'default',
-      name: 'Jogador 1',
-      avatar: '🦁',
-      createdAt: new Date().toISOString(),
-    })
+    const legacyGame = rawLegacy ? sanitizeGameState(JSON.parse(rawLegacy), now) : undefined
+    const defaultProfile = createDefaultProfile(now, legacyGame)
 
     const initialStore: FamilyStoreState = {
       activeProfileId: defaultProfile.id,
@@ -135,13 +226,7 @@ function load(): FamilyStoreState {
     localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(initialStore))
     return initialStore
   } catch {
-    const fallback: FamilyProfile = {
-      ...initialGameState,
-      id: 'default',
-      name: 'Jogador 1',
-      avatar: '🦁',
-      createdAt: new Date().toISOString(),
-    }
+    const fallback = createDefaultProfile(now)
     return { activeProfileId: fallback.id, profiles: [fallback] }
   }
 }
@@ -153,8 +238,43 @@ function getActiveProfile(store = familyState): FamilyProfile {
   return store.profiles.find((p) => p.id === store.activeProfileId) ?? store.profiles[0]
 }
 
+// ---------- snapshots derivados com estabilidade referencial ----------
+export type GameSnapshot = FamilyProfile & {
+  profiles: FamilyProfile[]
+  activeProfile: FamilyProfile
+}
+
+export type UseGameStoreReturn = GameSnapshot & typeof gameActions
+
+let cachedSource: FamilyStoreState | null = null
+let cachedSnapshot: GameSnapshot | null = null
+let cachedStoreReturn: UseGameStoreReturn | null = null
+
+function getSnapshot(): GameSnapshot {
+  if (cachedSource === familyState && cachedSnapshot) return cachedSnapshot
+  const activeProfile = getActiveProfile(familyState)
+  cachedSource = familyState
+  cachedSnapshot = {
+    ...activeProfile,
+    activeProfile,
+    profiles: familyState.profiles,
+  }
+  cachedStoreReturn = {
+    ...cachedSnapshot,
+    ...gameActions,
+  }
+  return cachedSnapshot
+}
+
+function getStoreReturn(): UseGameStoreReturn {
+  getSnapshot()
+  return cachedStoreReturn!
+}
+
 function setFamilyState(updater: (s: FamilyStoreState) => FamilyStoreState) {
-  familyState = updater(familyState)
+  const next = updater(familyState)
+  if (next === familyState) return
+  familyState = next
   try {
     localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(familyState))
   } catch {
@@ -167,6 +287,7 @@ function updateActiveProfile(updater: (p: FamilyProfile) => FamilyProfile) {
   setFamilyState((store) => {
     const current = getActiveProfile(store)
     const updated = updater(current)
+    if (updated === current) return store
     return {
       ...store,
       profiles: store.profiles.map((p) => (p.id === current.id ? updated : p)),
@@ -195,8 +316,8 @@ if (typeof window !== 'undefined') {
   })
 }
 
-// ---------- ações ----------
-export const gameActions = {
+// ---------- ações (singleton estável — nunca muda de referência) ----------
+export const gameActions = Object.freeze({
   loseHeart() {
     updateActiveProfile((s) => ({
       ...s,
@@ -211,6 +332,7 @@ export const gameActions = {
 
   /** Conclui a lição: soma XP, atualiza ofensiva e regenera as vidas. */
   completeLesson(lessonId: string, xpEarned: number) {
+    const safeXp = toNonNegInt(xpEarned, 0)
     updateActiveProfile((s) => {
       const today = localDate()
       let streak = s.streak
@@ -220,7 +342,7 @@ export const gameActions = {
       const prev = s.lessons[lessonId]
       return {
         ...s,
-        xp: s.xp + xpEarned,
+        xp: s.xp + safeXp,
         streak,
         longestStreak: Math.max(s.longestStreak, streak),
         lastActiveDate: today,
@@ -230,7 +352,7 @@ export const gameActions = {
           ...s.lessons,
           [lessonId]: {
             timesCompleted: (prev?.timesCompleted ?? 0) + 1,
-            bestXp: Math.max(prev?.bestXp ?? 0, xpEarned),
+            bestXp: Math.max(prev?.bestXp ?? 0, safeXp),
             lastCompletedAt: new Date().toISOString(),
           },
         },
@@ -242,6 +364,7 @@ export const gameActions = {
     updateActiveProfile((s) => ({
       ...s,
       ...initialGameState,
+      lessons: {},
       lastHeartUpdate: Date.now(),
     }))
   },
@@ -249,20 +372,22 @@ export const gameActions = {
   // ---------- gestão de perfis da família ----------
   switchProfile(profileId: string) {
     setFamilyState((store) => {
-      if (!store.profiles.some((p) => p.id === profileId)) return store
+      if (store.activeProfileId === profileId || !store.profiles.some((p) => p.id === profileId)) return store
       return { ...store, activeProfileId: profileId }
     })
   },
 
   addProfile(name: string, avatar: string) {
-    const cleanName = name.trim() || 'Familiar'
+    const cleanName = name.trim().slice(0, 24) || 'Familiar'
+    const now = Date.now()
     const newProfile: FamilyProfile = {
       ...initialGameState,
-      lastHeartUpdate: Date.now(),
+      lessons: {},
+      lastHeartUpdate: now,
       id: makeId(),
       name: cleanName,
       avatar: avatar || '🦁',
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(now).toISOString(),
     }
     setFamilyState((store) => ({
       activeProfileId: newProfile.id,
@@ -271,7 +396,7 @@ export const gameActions = {
   },
 
   updateProfileInfo(profileId: string, name: string, avatar: string) {
-    const cleanName = name.trim()
+    const cleanName = name.trim().slice(0, 24)
     if (!cleanName) return
     setFamilyState((store) => ({
       ...store,
@@ -287,7 +412,7 @@ export const gameActions = {
       return { activeProfileId, profiles: remaining }
     })
   },
-}
+})
 
 // ---------- seletores ----------
 export function isLessonCompleted(s: GameState, lessonId: string) {
@@ -308,23 +433,23 @@ export function didPracticeToday(s: GameState) {
 /** Milissegundos até o próximo coração regenerar (0 se cheio). */
 export function msToNextHeart(s: GameState) {
   if (s.hearts >= MAX_HEARTS) return 0
-  return Math.max(0, HEART_REGEN_MS - (Date.now() - s.lastHeartUpdate))
+  const last = Number.isFinite(s.lastHeartUpdate) ? s.lastHeartUpdate : Date.now()
+  return Math.max(0, HEART_REGEN_MS - Math.max(0, Date.now() - last))
 }
 
-// ---------- hook ----------
-export type UseGameStoreReturn = FamilyProfile &
-  typeof gameActions & {
-    profiles: FamilyProfile[]
-    activeProfile: FamilyProfile
-  }
+// ---------- hooks ----------
 
+/** Snapshot somente-leitura com estabilidade referencial (só muda quando o estado muda). */
+export function useGameSnapshot(): GameSnapshot {
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+/** Ações estáveis (nunca invalidam useCallback/useEffect). */
+export function useGameActions(): typeof gameActions {
+  return gameActions
+}
+
+/** Hook completo compatível com consumidores existentes (estável entre renders sem mutação). */
 export function useGameStore(): UseGameStoreReturn {
-  const store = useSyncExternalStore(subscribe, () => familyState, () => familyState)
-  const activeProfile = getActiveProfile(store)
-  return {
-    ...activeProfile,
-    activeProfile,
-    profiles: store.profiles,
-    ...gameActions,
-  }
+  return useSyncExternalStore(subscribe, getStoreReturn, getStoreReturn)
 }

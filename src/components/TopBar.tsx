@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { Flame, Zap, Heart, Download, Users } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { useGameStore, didPracticeToday, MAX_HEARTS, msToNextHeart } from '../store/useGameStore'
+import { useGameSnapshot, didPracticeToday, MAX_HEARTS, msToNextHeart } from '../store/useGameStore'
 import { usePwaInstall } from '../lib/usePwaInstall'
 import { FamilyProfilesModal } from './FamilyProfilesModal'
 import { sfx } from '../lib/sounds'
 
 /** Barra superior de gamificação: Perfil Familiar, Instalar App, Ofensiva, XP e Vidas. */
 export function TopBar() {
-  const game = useGameStore()
+  const game = useGameSnapshot()
   const { canPrompt, isInstalled } = usePwaInstall()
   const [modalOpen, setModalOpen] = useState(false)
   const [modalTab, setModalTab] = useState<'profiles' | 'install'>('profiles')
@@ -37,7 +37,7 @@ export function TopBar() {
               <span className="text-xl leading-none" aria-hidden>
                 {game.activeProfile.avatar}
               </span>
-              <span className="max-w-[88px] truncate text-xs font-extrabold text-duo-ink sm:max-w-[130px] sm:text-sm">
+              <span className="max-w-[88px] truncate text-xs font-extrabold text-duo-text sm:max-w-[130px] sm:text-sm">
                 {game.activeProfile.name}
               </span>
               <Users className="h-3.5 w-3.5 text-duo-gray-dark" />
@@ -48,11 +48,10 @@ export function TopBar() {
                 type="button"
                 onClick={() => openModal('install')}
                 title="Instalar App no Android"
-                className={`flex items-center gap-1 rounded-2xl px-2.5 py-1.5 text-xs font-extrabold uppercase transition active:scale-95 ${
-                  canPrompt
+                className={`flex items-center gap-1 rounded-2xl px-2.5 py-1.5 text-xs font-extrabold uppercase transition active:scale-95 ${canPrompt
                     ? 'bg-duo-green text-white shadow-[0_2px_0_var(--color-duo-green-dark)]'
                     : 'border-2 border-duo-blue/40 bg-duo-blue/10 text-duo-blue'
-                }`}
+                  }`}
               >
                 <Download className="h-3.5 w-3.5" />
                 <span className="hidden xs:inline sm:inline">App</span>
