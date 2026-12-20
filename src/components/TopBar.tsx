@@ -1,6 +1,5 @@
 import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { Flame, Zap, Heart, Download, Users } from 'lucide-react'
-import { m } from 'framer-motion'
 import { useGameSnapshot, didPracticeToday, MAX_HEARTS, msToNextHeart } from '../store/useGameStore'
 import { usePwaInstall } from '../lib/usePwaInstall'
 import { sfx } from '../lib/sounds'
@@ -53,11 +52,10 @@ export function TopBar() {
                 type="button"
                 onClick={() => openModal('install')}
                 title="Instalar App no Android"
-                className={`flex items-center gap-1 rounded-2xl px-2.5 py-1.5 text-xs font-extrabold uppercase transition active:scale-95 ${
-                  canPrompt
-                    ? 'bg-[#377e00] text-white shadow-[0_2px_0_#285e00]'
-                    : 'border-2 border-[#0b74b3]/40 bg-duo-blue/10 text-[#0b74b3]'
-                }`}
+                className={`flex items-center gap-1 rounded-2xl px-2.5 py-1.5 text-xs font-extrabold uppercase transition active:scale-95 ${canPrompt
+                  ? 'bg-[#377e00] text-white shadow-[0_2px_0_#285e00]'
+                  : 'border-2 border-[#0b74b3]/40 bg-duo-blue/10 text-[#0b74b3]'
+                  }`}
               >
                 <Download className="h-3.5 w-3.5" aria-hidden />
                 <span className="hidden xs:inline sm:inline">App</span>
@@ -106,14 +104,9 @@ function Stat({ icon, value, color, title }: { icon: ReactNode; value: number; c
   return (
     <div className="flex items-center gap-1" title={title}>
       {icon}
-      <m.span
-        key={value}
-        initial={{ scale: 1.4 }}
-        animate={{ scale: 1 }}
-        className={`text-base font-extrabold tabular-nums sm:text-lg ${color}`}
-      >
+      <span key={value} className={`animate-sq-pop text-base font-extrabold tabular-nums sm:text-lg ${color}`}>
         {value}
-      </m.span>
+      </span>
     </div>
   )
 }

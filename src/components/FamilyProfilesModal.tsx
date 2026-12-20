@@ -16,6 +16,7 @@ import {
 import { FAMILY_AVATARS, useGameActions, useGameSnapshot } from '../store/useGameStore'
 import { usePwaInstall } from '../lib/usePwaInstall'
 import { sfx } from '../lib/sounds'
+import { MotionShell } from './MotionShell'
 
 interface Props {
   open: boolean
@@ -143,8 +144,9 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
   }
 
   return (
-    <AnimatePresence>
-      {open && (
+    <MotionShell>
+      <AnimatePresence>
+        {open && (
         <m.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -454,8 +456,9 @@ export function FamilyProfilesModal({ open, onClose, initialTab = 'profiles' }: 
               </div>
             )}
           </m.div>
-        </m.div>
-      )}
-    </AnimatePresence>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </MotionShell>
   )
 }

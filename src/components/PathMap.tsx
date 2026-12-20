@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { m, AnimatePresence } from 'framer-motion'
 import { Lock, Check, Star, Crown, BookOpen, Headphones, Mic, MessageCircle, RotateCcw, Heart } from 'lucide-react'
 import { UNITS_META, type LessonMeta, type UnitMeta } from '../data/unitsMeta'
 import {
@@ -223,58 +222,53 @@ function PathNode({ lesson, unit, state, offset, isNext, isOpen, onToggle, onSta
         />
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <m.div
-            initial={{ opacity: 0, y: -8, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.95 }}
-            className={`absolute left-1/2 top-full z-20 -ml-36 mt-5 w-72 rounded-2xl p-4 text-left ${
-              state === 'locked' ? 'border-2 border-duo-gray bg-gray-50' : `${theme.bg} text-white`
-            }`}
-          >
-            <h3 className="text-lg font-extrabold">{lesson.title}</h3>
-            <p className={`text-sm font-semibold ${state === 'locked' ? 'text-duo-gray-dark' : 'opacity-90'}`}>
-              {state === 'locked'
-                ? unit.comingSoon
-                  ? 'Esta unidade está em produção. Volte em breve!'
-                  : 'Complete as lições anteriores para desbloquear.'
-                : lesson.description}
-            </p>
-            {state !== 'locked' && (
-              <>
-                <div className="mt-2 flex gap-3 text-xs font-bold opacity-90">
-                  {counts.listening && (
-                    <span className="flex items-center gap-1">
-                      <Headphones className="h-3.5 w-3.5" />
-                      {counts.listening}
-                    </span>
-                  )}
-                  {counts.speaking && (
-                    <span className="flex items-center gap-1">
-                      <Mic className="h-3.5 w-3.5" />
-                      {counts.speaking}
-                    </span>
-                  )}
-                  {counts.roleplay && (
-                    <span className="flex items-center gap-1">
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      {counts.roleplay}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={onStart}
-                  className={`btn-3d mt-3 w-full bg-white py-3 ${theme.text} shadow-[0_4px_0_rgba(0,0,0,0.15)] active:shadow-none`}
-                >
-                  {state === 'completed' ? 'Praticar +10 XP' : 'Começar +10 XP'}
-                </button>
-              </>
-            )}
-          </m.div>
-        )}
-      </AnimatePresence>
+      {isOpen && (
+        <div
+          className={`animate-sq-popover absolute left-1/2 top-full z-20 -ml-36 mt-5 w-72 rounded-2xl p-4 text-left ${
+            state === 'locked' ? 'border-2 border-duo-gray bg-gray-50' : `${theme.bg} text-white`
+          }`}
+        >
+          <h3 className="text-lg font-extrabold">{lesson.title}</h3>
+          <p className={`text-sm font-semibold ${state === 'locked' ? 'text-duo-gray-dark' : ''}`}>
+            {state === 'locked'
+              ? unit.comingSoon
+                ? 'Esta unidade está em produção. Volte em breve!'
+                : 'Complete as lições anteriores para desbloquear.'
+              : lesson.description}
+          </p>
+          {state !== 'locked' && (
+            <>
+              <div className="mt-2 flex gap-3 text-xs font-bold">
+                {counts.listening && (
+                  <span className="flex items-center gap-1">
+                    <Headphones className="h-3.5 w-3.5" />
+                    {counts.listening}
+                  </span>
+                )}
+                {counts.speaking && (
+                  <span className="flex items-center gap-1">
+                    <Mic className="h-3.5 w-3.5" />
+                    {counts.speaking}
+                  </span>
+                )}
+                {counts.roleplay && (
+                  <span className="flex items-center gap-1">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {counts.roleplay}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onStart}
+                className={`btn-3d mt-3 w-full bg-white py-3 ${theme.text} shadow-[0_4px_0_rgba(0,0,0,0.15)] active:shadow-none`}
+              >
+                {state === 'completed' ? 'Praticar +10 XP' : 'Começar +10 XP'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

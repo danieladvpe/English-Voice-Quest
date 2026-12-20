@@ -12,6 +12,7 @@ import { RoleplayExercise } from './exercises/RoleplayExercise'
 import type { AnswerResult } from './exercises/shared'
 import { LessonComplete } from './LessonComplete'
 import { OutOfHearts } from './OutOfHearts'
+import { MotionShell } from './MotionShell'
 
 const BASE_XP = 10
 const PERFECT_BONUS = 5
@@ -172,15 +173,24 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
   }, [profileId, lesson.id, onExit, isReview])
 
   if (finished) {
-    return <LessonComplete lesson={lesson} {...finished} onContinue={onExit} />
+    return (
+      <MotionShell>
+        <LessonComplete lesson={lesson} {...finished} onContinue={onExit} />
+      </MotionShell>
+    )
   }
 
   if (!isReview && hearts <= 0 && !result) {
-    return <OutOfHearts onExit={handleConfirmExit} onStartReview={onStartReview} />
+    return (
+      <MotionShell>
+        <OutOfHearts onExit={handleConfirmExit} onStartReview={onStartReview} />
+      </MotionShell>
+    )
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <MotionShell>
+      <div className="flex min-h-full flex-col">
       {/* Cabeçalho: sair, progresso, vidas / modo revisão */}
       <div className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 pt-6">
         <button type="button" onClick={() => setConfirmExit(true)} aria-label="Sair da lição" className="text-duo-gray-dark hover:text-duo-text">
@@ -281,7 +291,8 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
           </m.div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </MotionShell>
   )
 }
 

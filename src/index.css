@@ -57,6 +57,26 @@ body {
   }
 }
 
+@keyframes sq-pop {
+  0% {
+    transform: scale(1.32);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sq-popover {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .animate-sq-float {
   animation: sq-float 1.4s ease-in-out infinite;
   will-change: transform;
@@ -67,9 +87,20 @@ body {
   will-change: transform;
 }
 
+.animate-sq-pop {
+  display: inline-block;
+  animation: sq-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-sq-popover {
+  animation: sq-popover 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sq-float,
-  .animate-sq-pulse-ring {
+  .animate-sq-pulse-ring,
+  .animate-sq-pop,
+  .animate-sq-popover {
     animation: none;
   }
 }
