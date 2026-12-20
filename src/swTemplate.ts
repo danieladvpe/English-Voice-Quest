@@ -1,9 +1,12 @@
 /**
  * Gera o Service Worker (`dist/sw.js`) em tempo de build com:
- *  - Cache versionado por hash determinístico dos chunks;
- *  - Precache determinístico do app shell, ícones PNG e assets iniciais;
+ *  - Cache versionado por hash determinístico dos chunks (`speakquest-<hash>`);
+ *  - Cache dedicado e persistente de áudios pré-gerados (`speakquest-audio-v1`),
+ *    preservado entre deploys de código JS/CSS;
  *  - Validação estrita `res.ok && (basic | default)` (nunca cacheia 404/500).
  */
+export const AUDIO_CACHE_NAME = 'speakquest-audio-v1'
+
 export function buildServiceWorkerSource(cacheName: string, precacheAssets: string[]): string {
   const precacheList = [
     './',
@@ -19,6 +22,7 @@ export function buildServiceWorkerSource(cacheName: string, precacheAssets: stri
 
   return `// SpeakQuest Service Worker — gerado automaticamente em build com precache determinístico.
 const CACHE = ${JSON.stringify(cacheName)}
+const AUDIO_CACHE = ${JSON.stringify(AUDIO_CACHE_NAME)}
 const PRECACHE_URLS = ${JSON.stringify(precacheList, null, 2)}
 
 self.addEventListener('install', (event) => {
@@ -41,7 +45,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))),
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k))),
+    ),
   )
   self.clients.claim()
 })
@@ -55,6 +61,24 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return
 
   const url = new URL(request.url)
+
+  // Áudios pré-gerados (/audio/<unit>/<hash>.{opus,mp3}): cache dedicado e imutável (preservado entre deploys)
+  if (url.pathname.includes('/audio/')) {
+    event.respondWith(
+      caches.open(AUDIO_CACHE).then((audioCache) =>
+        audioCache.match(request).then((cached) => {
+          if (cached) return cached
+          return fetch(request).then((res) => {
+            if (isCacheableResponse(res)) {
+              audioCache.put(request, res.clone())
+            }
+            return res
+          })
+        }),
+      ),
+    )
+    return
+  }
 
   // Assets hasheados e ícones: cache-first com validação res.ok
   if (url.pathname.includes('/assets/') || url.pathname.includes('/icons/')) {

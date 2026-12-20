@@ -4,6 +4,7 @@ import { X, Heart, CheckCircle2, XCircle, SkipForward, RotateCcw } from 'lucide-
 import type { Exercise, Lesson } from '../types'
 import { useGameActions, useGameSnapshot } from '../store/useGameStore'
 import { clearLessonCheckpoint, loadLessonCheckpoint, saveLessonCheckpoint } from '../lib/lessonCheckpoint'
+import { prefetchLessonAudio } from '../hooks/useSpeech'
 import { sfx } from '../lib/sounds'
 import { ListeningExercise } from './exercises/ListeningExercise'
 import { SpeakingExercise } from './exercises/SpeakingExercise'
@@ -51,6 +52,11 @@ export function LessonPlayer({ profileId, lesson, mode = 'lesson', onExit, onSta
   const total = lesson.exercises.length
   const current = queue[index]
   const progress = finished ? 1 : solved / total
+
+  // Pré-carrega os áudios estáticos da lição atual em background (LRU ~30)
+  useEffect(() => {
+    prefetchLessonAudio(lesson)
+  }, [lesson])
 
   // Salva checkpoint da lição regular em andamento no sessionStorage
   useEffect(() => {

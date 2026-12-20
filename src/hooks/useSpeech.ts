@@ -1,20 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  AUDIO_MANIFEST,
+  lookupAudioManifest,
+  type AudioCodec,
+  type AudioManifestEntry,
+} from '../data/audioManifest'
+import type { Lesson } from '../types'
 
 // =====================================================================
 // Motor de Voz e Áudio do SpeakQuest
 // ---------------------------------------------------------------------
 // Arquitetura por "providers": o app só conversa com as interfaces
-// TTSProvider / STTProvider. Hoje usamos a Web Speech API nativa
-// (100% gratuita, sem segredos no cliente).
+// TTSProvider / STTProvider.
 //
-// Diretriz de evolução segura e de baixo custo:
-//  - TTS do currículo estático: pré-gerar arquivos .opus/.mp3 em build
-//    e servir via CDN (custo recorrente próximo de zero, sem chamar API
-//    paga por replay e sem expor credenciais no cliente).
-//  - STT externo (opcional): enviar áudio para um BFF/proxy autenticado
-//    no servidor (ex.: Cloudflare Worker / Vercel Function) com rate
-//    limiting, limite de duração/tamanho e credenciais apenas em env
-//    vars do servidor — NUNCA embutir chaves de API no bundle cliente.
+// TTS padrão: `staticAudioTTS` (áudios pré-gerados em `public/audio/`
+// com manifesto de hashes, codec .opus/.mp3, prefetch LRU ~30,
+// `playbackRate` + `preservesPitch = true`, watchdog por `durationMs`
+// e fallback silencioso para `nativeTTS` / Web Speech Synthesis).
+//
+// STT padrão: `nativeSTT` (Web Speech Recognition, 100% gratuito, sem
+// chaves no cliente). Para evoluir STT no futuro, usar BFF/proxy
+// autenticado no servidor com rate limiting — NUNCA chaves no cliente.
 // =====================================================================
 
 export interface SpeakOptions {
@@ -40,6 +46,11 @@ export interface TTSProvider {
   isSupported(): boolean
   speak(text: string, opts?: SpeakOptions): Promise<void>
   cancel(): void
+}
+
+export interface StaticAudioTTSProvider extends TTSProvider {
+  prefetch(texts: string[]): Promise<void>
+  clearCache(): void
 }
 
 export interface STTProvider {
@@ -115,7 +126,6 @@ function waitForVoices(timeoutMs = VOICES_WAIT_TIMEOUT_MS): Promise<SpeechSynthe
     }
     const timer = window.setTimeout(finish, timeoutMs)
     synth.addEventListener?.('voiceschanged', onVoicesChanged)
-    // Dispara carregamento assíncrono em Chrome/Android
     synth.getVoices()
   })
   return voicesReadyPromise
@@ -133,22 +143,22 @@ function pickVoice(lang: string, voices: SpeechSynthesisVoice[]): SpeechSynthesi
 
 function createNativeTTS(): TTSProvider {
   let requestSeq = 0
-  let deferTimer: number | null = null
-  let startWatchdog: number | null = null
-  let maxWatchdog: number | null = null
+  let deferTimer: ReturnType<typeof setTimeout> | null = null
+  let startWatchdog: ReturnType<typeof setTimeout> | null = null
+  let maxWatchdog: ReturnType<typeof setTimeout> | null = null
   let activeSettle: (() => void) | null = null
 
   const clearTimers = () => {
     if (deferTimer !== null) {
-      window.clearTimeout(deferTimer)
+      clearTimeout(deferTimer)
       deferTimer = null
     }
     if (startWatchdog !== null) {
-      window.clearTimeout(startWatchdog)
+      clearTimeout(startWatchdog)
       startWatchdog = null
     }
     if (maxWatchdog !== null) {
-      window.clearTimeout(maxWatchdog)
+      clearTimeout(maxWatchdog)
       maxWatchdog = null
     }
   }
@@ -198,27 +208,25 @@ function createNativeTTS(): TTSProvider {
               if (reqId !== requestSeq) return
               started = true
               if (startWatchdog !== null) {
-                window.clearTimeout(startWatchdog)
+                clearTimeout(startWatchdog)
                 startWatchdog = null
               }
             }
             utter.onend = finishIfCurrent
             utter.onerror = finishIfCurrent
 
-            // Watchdog de autoplay bloqueado: evita isSpeaking travado se o SO bloquear sem disparar onerror
-            startWatchdog = window.setTimeout(() => {
+            startWatchdog = setTimeout(() => {
               if (reqId !== requestSeq) return
               if (!started && !synth.speaking && !synth.pending) {
                 finishIfCurrent()
               }
             }, AUTOPLAY_START_WATCHDOG_MS)
 
-            // Watchdog de duração máxima (bug conhecido do Chrome Android quando onend não dispara)
             const estimatedMaxMs = Math.max(
               4500,
               Math.min(25000, Math.ceil((text.length / Math.max(rate, 0.5)) * 180) + 3500),
             )
-            maxWatchdog = window.setTimeout(() => {
+            maxWatchdog = setTimeout(() => {
               if (reqId !== requestSeq) return
               try {
                 synth.cancel()
@@ -235,14 +243,13 @@ function createNativeTTS(): TTSProvider {
             }
           }
 
-          // Evita chamar cancel() colado em speak() no Chromium/Android
           if (synth.speaking || synth.pending) {
             try {
               synth.cancel()
             } catch {
               /* ignore */
             }
-            deferTimer = window.setTimeout(() => {
+            deferTimer = setTimeout(() => {
               deferTimer = null
               startUtterance()
             }, CANCEL_DEFER_MS)
@@ -274,10 +281,334 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 }
 
 // ---------------------------------------------------------------------
+// Provider de Áudio Estático (public/audio/<unit>/<hash>.{opus,mp3})
+// com prefetch LRU (~30), watchdog por durationMs e fallback para nativeTTS
+// ---------------------------------------------------------------------
+
+export interface AudioElementLike {
+  src: string
+  currentTime: number
+  playbackRate: number
+  preservesPitch?: boolean
+  mozPreservesPitch?: boolean
+  webkitPreservesPitch?: boolean
+  onended: (() => void) | null
+  onerror: (() => void) | null
+  canPlayType(type: string): string
+  play(): Promise<void> | void
+  pause(): void
+}
+
+export interface StaticAudioTTSOptions {
+  manifest?: Record<string, AudioManifestEntry>
+  baseUrl?: string
+  fallback?: TTSProvider
+  maxCacheEntries?: number
+  /** Dependências opcionais injetáveis para testes unitários. */
+  fetchImpl?: typeof fetch
+  createAudio?: () => AudioElementLike
+  createObjectURL?: (blob: Blob) => string
+  revokeObjectURL?: (url: string) => void
+  preferredCodec?: AudioCodec
+}
+
+const DEFAULT_LRU_LIMIT = 30
+const STATIC_WATCHDOG_BUFFER_MS = 2500
+
+function defaultAudioBaseUrl(): string {
+  const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : './'
+  return `${base.endsWith('/') ? base : `${base}/`}audio/`
+}
+
+function setPreservesPitch(audio: AudioElementLike) {
+  try {
+    if ('preservesPitch' in audio) audio.preservesPitch = true
+    if ('mozPreservesPitch' in audio) audio.mozPreservesPitch = true
+    if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true
+  } catch {
+    /* ignore */
+  }
+}
+
+export function createStaticAudioTTS(options: StaticAudioTTSOptions = {}): StaticAudioTTSProvider {
+  const manifest = options.manifest ?? AUDIO_MANIFEST
+  const baseUrl = options.baseUrl ?? defaultAudioBaseUrl()
+  const fallback = options.fallback ?? nativeTTS
+  const maxCacheEntries = Math.max(1, options.maxCacheEntries ?? DEFAULT_LRU_LIMIT)
+  const fetchImpl = options.fetchImpl ?? (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : undefined)
+  const createAudioImpl =
+    options.createAudio ??
+    (typeof Audio !== 'undefined' ? () => new Audio() as unknown as AudioElementLike : undefined)
+  const createObjUrl = options.createObjectURL ?? (typeof URL !== 'undefined' ? URL.createObjectURL.bind(URL) : undefined)
+  const revokeObjUrl = options.revokeObjectURL ?? (typeof URL !== 'undefined' ? URL.revokeObjectURL.bind(URL) : undefined)
+
+  // LRU em memória: Map preserva ordem de inserção (mais recente no fim)
+  const objectUrlCache = new Map<string, string>()
+  const inflightFetches = new Map<string, Promise<string | null>>()
+
+  let sharedAudio: AudioElementLike | null = null
+  let detectedCodec: AudioCodec | null = options.preferredCodec ?? null
+  let requestSeq = 0
+  let watchdogTimer: ReturnType<typeof setTimeout> | null = null
+  let activeSettle: (() => void) | null = null
+
+  const getAudio = (): AudioElementLike | null => {
+    if (!createAudioImpl) return null
+    if (!sharedAudio) sharedAudio = createAudioImpl()
+    return sharedAudio
+  }
+
+  const pickCodec = (entry: AudioManifestEntry): AudioCodec | null => {
+    if (entry.codecs.length === 0) return null
+    if (!detectedCodec) {
+      const audio = getAudio()
+      const supportsOpus = !!audio && (audio.canPlayType('audio/ogg; codecs=opus') !== '' || audio.canPlayType('audio/webm; codecs=opus') !== '')
+      detectedCodec = supportsOpus ? 'opus' : 'mp3'
+    }
+    if (entry.codecs.includes(detectedCodec)) return detectedCodec
+    return entry.codecs.includes('mp3') ? 'mp3' : entry.codecs[0]
+  }
+
+  const lruGet = (cacheKey: string): string | undefined => {
+    const url = objectUrlCache.get(cacheKey)
+    if (!url) return undefined
+    // Move para o fim (mais recentemente usado)
+    objectUrlCache.delete(cacheKey)
+    objectUrlCache.set(cacheKey, url)
+    return url
+  }
+
+  const lruSet = (cacheKey: string, url: string) => {
+    if (objectUrlCache.has(cacheKey)) {
+      objectUrlCache.delete(cacheKey)
+    } else if (objectUrlCache.size >= maxCacheEntries) {
+      const oldestKey = objectUrlCache.keys().next().value
+      if (oldestKey !== undefined) {
+        const evictedUrl = objectUrlCache.get(oldestKey)
+        objectUrlCache.delete(oldestKey)
+        if (evictedUrl) {
+          try {
+            revokeObjUrl?.(evictedUrl)
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    }
+    objectUrlCache.set(cacheKey, url)
+  }
+
+  const fetchAudioUrl = async (entry: AudioManifestEntry): Promise<string | null> => {
+    if (!fetchImpl || !createObjUrl) return null
+    const codec = pickCodec(entry)
+    if (!codec) return null
+    const cacheKey = `${entry.path}.${codec}`
+    const cached = lruGet(cacheKey)
+    if (cached) return cached
+
+    const pending = inflightFetches.get(cacheKey)
+    if (pending) return pending
+
+    const fullUrl = `${baseUrl}${cacheKey}`
+    const promise = (async () => {
+      try {
+        const res = await fetchImpl(fullUrl)
+        if (!res.ok) return null
+        const blob = await res.blob()
+        const objUrl = createObjUrl(blob)
+        lruSet(cacheKey, objUrl)
+        return objUrl
+      } catch {
+        return null
+      } finally {
+        inflightFetches.delete(cacheKey)
+      }
+    })()
+
+    inflightFetches.set(cacheKey, promise)
+    return promise
+  }
+
+  const clearWatchdog = () => {
+    if (watchdogTimer !== null) {
+      clearTimeout(watchdogTimer)
+      watchdogTimer = null
+    }
+  }
+
+  const stopAudio = () => {
+    clearWatchdog()
+    if (sharedAudio) {
+      sharedAudio.onended = null
+      sharedAudio.onerror = null
+      try {
+        sharedAudio.pause()
+        sharedAudio.currentTime = 0
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  const settleCurrent = () => {
+    stopAudio()
+    const settle = activeSettle
+    activeSettle = null
+    settle?.()
+  }
+
+  const runFallbackIfCurrent = async (reqId: number, text: string, opts: SpeakOptions) => {
+    if (reqId !== requestSeq) return
+    await fallback.speak(text, opts)
+  }
+
+  return {
+    name: 'static-audio-with-native-fallback',
+    isSupported: () => !!createAudioImpl || fallback.isSupported(),
+
+    async prefetch(texts: string[]) {
+      const seen = new Set<string>()
+      const entries: AudioManifestEntry[] = []
+      for (const text of texts) {
+        const entry = lookupAudioManifest(text, manifest)
+        if (entry && !seen.has(entry.path)) {
+          seen.add(entry.path)
+          entries.push(entry)
+        }
+      }
+      await Promise.all(entries.map((entry) => fetchAudioUrl(entry)))
+    },
+
+    clearCache() {
+      for (const url of objectUrlCache.values()) {
+        try {
+          revokeObjUrl?.(url)
+        } catch {
+          /* ignore */
+        }
+      }
+      objectUrlCache.clear()
+      inflightFetches.clear()
+    },
+
+    async speak(text, opts = {}) {
+      const reqId = ++requestSeq
+      settleCurrent()
+      fallback.cancel()
+
+      const entry = lookupAudioManifest(text, manifest)
+      const audio = getAudio()
+
+      // Sem entrada no manifesto ou sem suporte a HTMLAudioElement -> fallback silencioso para nativeTTS
+      if (!entry || !audio) {
+        await runFallbackIfCurrent(reqId, text, opts)
+        return
+      }
+
+      const blobUrl = await fetchAudioUrl(entry)
+      if (reqId !== requestSeq) return
+      if (!blobUrl) {
+        await runFallbackIfCurrent(reqId, text, opts)
+        return
+      }
+
+      const rate = Math.max(0.5, Math.min(2, opts.rate ?? 1))
+
+      await new Promise<void>((resolve) => {
+        if (reqId !== requestSeq) return resolve()
+        activeSettle = resolve
+
+        let settled = false
+        const finish = (useFallback = false) => {
+          if (settled) return
+          settled = true
+          if (reqId !== requestSeq) {
+            resolve()
+            return
+          }
+          clearWatchdog()
+          audio.onended = null
+          audio.onerror = null
+          activeSettle = null
+
+          if (useFallback) {
+            void runFallbackIfCurrent(reqId, text, opts).finally(resolve)
+          } else {
+            resolve()
+          }
+        }
+
+        audio.onended = () => finish(false)
+        audio.onerror = () => finish(true)
+
+        audio.src = blobUrl
+        audio.currentTime = 0
+        audio.playbackRate = rate
+        setPreservesPitch(audio)
+
+        // Watchdog determinístico baseado no durationMs real do manifesto
+        const safeDuration = Number.isFinite(entry.durationMs) && entry.durationMs > 0 ? entry.durationMs : 4000
+        const watchdogMs = Math.max(2000, Math.ceil(safeDuration / rate) + STATIC_WATCHDOG_BUFFER_MS)
+        watchdogTimer = setTimeout(() => {
+          if (reqId !== requestSeq) return
+          stopAudio()
+          finish(false)
+        }, watchdogMs)
+
+        try {
+          const playResult = audio.play()
+          if (playResult && typeof playResult.then === 'function') {
+            playResult.catch((err: unknown) => {
+              if (reqId !== requestSeq) {
+                finish(false)
+                return
+              }
+              const name = err instanceof Error ? err.name : ''
+              // Bloqueio de autoplay (NotAllowedError): libera isSpeaking sem travar nem insistir em SpeechSynthesis
+              if (name === 'NotAllowedError') {
+                stopAudio()
+                finish(false)
+              } else {
+                stopAudio()
+                finish(true)
+              }
+            })
+          }
+        } catch {
+          stopAudio()
+          finish(true)
+        }
+      })
+    },
+
+    cancel() {
+      ++requestSeq
+      settleCurrent()
+      fallback.cancel()
+    },
+  }
+}
+
+export const staticAudioTTS: StaticAudioTTSProvider = createStaticAudioTTS({ fallback: nativeTTS })
+
+/** Pré-carrega os áudios da lição atual em background (respeitando o LRU de ~30 itens). */
+export function prefetchLessonAudio(lesson: Lesson): void {
+  const texts: string[] = []
+  for (const ex of lesson.exercises) {
+    if (ex.type === 'listening') texts.push(ex.audio)
+    else if (ex.type === 'speaking') texts.push(ex.text)
+    else if (ex.type === 'roleplay') {
+      texts.push(ex.question)
+      for (const s of ex.suggestedResponses) texts.push(s.text)
+    }
+  }
+  void staticAudioTTS.prefetch(texts)
+}
+
+// ---------------------------------------------------------------------
 // Provider nativo: SpeechRecognition (STT) com requestId incremental
 // ---------------------------------------------------------------------
 
-// Tipagem mínima local (a API ainda não faz parte de todas as libs DOM do TS)
 interface NativeRecognitionAlternative {
   transcript: string
   confidence: number
@@ -391,7 +722,6 @@ function createNativeSTT(): STTProvider {
               confidence: finalAlternatives[0].confidence,
             })
           } else if (interimText.trim()) {
-            // Usuário soltou o botão antes do resultado "final": usa o parcial.
             doneResolve({ transcript: interimText.trim(), alternatives: [interimText.trim()], confidence: 0.5 })
           } else {
             doneReject(new SpeechError(errorCode ?? 'no-speech'))
@@ -429,17 +759,17 @@ function createNativeSTT(): STTProvider {
 export const nativeSTT: STTProvider = createNativeSTT()
 
 // ---------------------------------------------------------------------
-// Registro de providers (TTS estático em CDN / STT via proxy autenticado)
+// Registro de providers (TTS estático + fallback nativo / STT nativo)
 // ---------------------------------------------------------------------
 
-let activeTTS: TTSProvider = nativeTTS
+let activeTTS: TTSProvider = staticAudioTTS
 let activeSTT: STTProvider = nativeSTT
 let activeTTSOwner: symbol | null = null
 let activeSTTOwner: symbol | null = null
 
 /**
  * Registra providers customizados (sem credenciais no cliente):
- *  - TTS: provider de áudios pré-gerados hospedados em CDN estática;
+ *  - TTS: provider de áudios pré-gerados hospedados em `public/audio/` ou CDN estática;
  *  - STT: provider que chama um endpoint proxy/BFF autenticado com rate limit.
  */
 export function configureSpeechProviders(p: { tts?: TTSProvider; stt?: STTProvider }) {
@@ -520,7 +850,6 @@ export function useSpeech(lang = 'en-US') {
       ++listenSeqRef.current
       document.removeEventListener('visibilitychange', handleHidden)
       window.removeEventListener('pagehide', handlePageHide)
-      // Só cancela o singleton global se esta instância ainda for a dona (evita race condition em transições)
       if (activeTTSOwner === owner) {
         activeTTSOwner = null
         activeTTS.cancel()
@@ -573,7 +902,6 @@ export function useSpeech(lang = 'en-US') {
         setIsListening(true)
       }
 
-      // Pequeno atraso opcional após o beep de sfx.micOn() para evitar captura acústica do próprio alerta
       const delayMs = opts?.delayMs ?? 0
       if (delayMs > 0) {
         await new Promise<void>((resolve) => {
